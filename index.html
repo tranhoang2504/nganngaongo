@@ -1,0 +1,2172 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Thiệp Giáng Sinh — Hoàng Meo và Cái Ngân</title>
+  <!-- Google Fonts: Playfair Display cho tiêu đề & Inter cho nội dung -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet" />
+
+  <style>
+    /* ==========================================================================
+       1. BIẾN MÀU & CÀI ĐẶT CHUNG (CSS CUSTOM PROPERTIES)
+       ========================================================================== */
+    :root {
+      --bg-night-deep: #0b1a2b;
+      --bg-night-mid: #142b45;
+      --gold-warm: #ffcf7a;
+      --gold-amber: #ffb347;
+      --red-xmas: #b3242b;
+      --snow-white: #f4f8ff;
+      --glass-bg: rgba(11, 26, 43, 0.54);
+      --glass-border: rgba(255, 207, 122, 0.32);
+      --font-serif: 'Playfair Display', Georgia, serif;
+      --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background-color: var(--bg-night-deep);
+      color: var(--snow-white);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+      user-select: none;
+      touch-action: none;
+    }
+
+    /* ==========================================================================
+       2. KHUNG CHÍNH FULL-VIEWPORT, VIGNETTE & FILM GRAIN ĐIỆN ẢNH
+       ========================================================================== */
+    #cinema-stage {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 40%, var(--bg-night-mid) 0%, var(--bg-night-deep) 88%);
+      perspective: 1600px;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      pointer-events: none;
+      overflow: hidden;
+      will-change: transform, opacity, filter;
+      transform-origin: center center;
+    }
+
+    .slide.active {
+      opacity: 1;
+      pointer-events: auto;
+      z-index: 2;
+    }
+
+    .slide.exiting {
+      z-index: 3;
+      pointer-events: none;
+    }
+
+    .slide.entering {
+      z-index: 2;
+      pointer-events: none;
+    }
+
+    /* Vignette tối 4 góc tạo chiều sâu điện ảnh */
+    .vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 9;
+      background: radial-gradient(
+        ellipse at center,
+        rgba(0, 0, 0, 0) 44%,
+        rgba(5, 11, 20, 0.48) 78%,
+        rgba(2, 6, 12, 0.88) 100%
+      );
+    }
+
+    /* Lớp nhiễu phim (Film Grain) siêu mịn toàn màn hình */
+    #film-grain {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 50;
+      opacity: 0.045;
+      mix-blend-mode: overlay;
+    }
+
+    /* Lớp màn đen dùng cho hiệu ứng Fade to Black (Slide 4 -> 5) */
+    #blackout-curtain {
+      position: fixed;
+      inset: 0;
+      background: #000000;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 45;
+      transition: opacity 0.65s ease-in-out;
+    }
+
+    #blackout-curtain.visible {
+      opacity: 1;
+    }
+
+    /* Lớp quét sáng ấm cho Slide 3 -> 4 */
+    #warm-sweep {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 44;
+      opacity: 0;
+      background: linear-gradient(108deg, transparent 15%, rgba(255, 195, 100, 0.34) 48%, rgba(255, 140, 50, 0.18) 58%, transparent 85%);
+      transform: translateX(-100%);
+    }
+
+    #warm-sweep.animate {
+      animation: warmSweepAnim 1.15s var(--ease-cinema) forwards;
+    }
+
+    @keyframes warmSweepAnim {
+      0% { opacity: 0; transform: translateX(-100%); }
+      45% { opacity: 1; }
+      100% { opacity: 0; transform: translateX(100%); }
+    }
+
+    /* ==========================================================================
+       3. LOADING OVERLAY BAN ĐẦU ("NHẤN ĐỂ BẮT ĐẦU")
+       ========================================================================== */
+    #loading-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: radial-gradient(circle at center, rgba(20, 43, 69, 0.96) 0%, rgba(6, 13, 24, 0.99) 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: clamp(1rem, 2.5vh, 1.8rem);
+      padding: 1.5rem;
+      text-align: center;
+      backdrop-filter: blur(14px);
+      transition: opacity 0.95s var(--ease-cinema), visibility 0.95s;
+    }
+
+    #loading-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .loader-ornament {
+      width: clamp(120px, 22vw, 180px);
+      height: auto;
+      opacity: 0.85;
+    }
+
+    .loader-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.7rem, 4.2vw, 3rem);
+      color: var(--gold-warm);
+      letter-spacing: 0.04em;
+      text-shadow: 0 4px 28px rgba(255, 207, 122, 0.28);
+    }
+
+    .loader-sub {
+      font-size: clamp(0.86rem, 1.8vw, 1.02rem);
+      color: rgba(244, 248, 255, 0.74);
+      max-width: 38ch;
+      line-height: 1.65;
+    }
+
+    #start-btn {
+      margin-top: 0.4rem;
+      padding: clamp(0.78rem, 2vh, 1.05rem) clamp(1.9rem, 4.2vw, 2.8rem);
+      border-radius: 999px;
+      border: 1px solid rgba(255, 207, 122, 0.6);
+      background: rgba(255, 207, 122, 0.14);
+      color: var(--gold-warm);
+      font-family: var(--font-serif);
+      font-size: clamp(1rem, 2vw, 1.22rem);
+      letter-spacing: 0.06em;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 0 30px rgba(255, 179, 71, 0.2);
+      transition: transform 0.35s var(--ease-cinema), background 0.35s, box-shadow 0.35s, opacity 0.4s;
+      opacity: 0.4;
+      pointer-events: none;
+    }
+
+    #start-btn.ready {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    #start-btn.ready:hover {
+      background: rgba(255, 207, 122, 0.28);
+      box-shadow: 0 0 42px rgba(255, 179, 71, 0.48);
+      transform: translateY(-2px) scale(1.03);
+    }
+
+    /* ==========================================================================
+       4. ĐIỀU KHIỂN ÂM THANH & THANH ĐIỀU HƯỚNG CỐ ĐỊNH
+       ========================================================================== */
+    #audio-toggle {
+      position: fixed;
+      top: clamp(0.9rem, 2.5vh, 1.6rem);
+      right: clamp(0.9rem, 2.5vw, 1.8rem);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.55rem 1rem;
+      border-radius: 999px;
+      border: 1px solid rgba(244, 248, 255, 0.22);
+      background: rgba(11, 26, 43, 0.56);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--snow-white);
+      font-family: var(--font-sans);
+      font-size: clamp(0.75rem, 1.3vw, 0.85rem);
+      cursor: pointer;
+      transition: background 0.3s, border-color 0.3s, transform 0.3s;
+    }
+
+    #audio-toggle:hover {
+      background: rgba(20, 43, 69, 0.82);
+      border-color: rgba(255, 207, 122, 0.6);
+      transform: translateY(-1px);
+    }
+
+    #audio-toggle svg {
+      width: 16px;
+      height: 16px;
+      stroke: var(--gold-warm);
+      fill: none;
+      stroke-width: 1.8;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    #nav-dock {
+      position: fixed;
+      bottom: clamp(0.85rem, 2.5vh, 1.6rem);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.45rem;
+      pointer-events: none;
+    }
+
+    #slide-indicator {
+      font-size: clamp(0.72rem, 1.2vw, 0.82rem);
+      letter-spacing: 0.18em;
+      color: rgba(244, 248, 255, 0.76);
+      text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+      font-weight: 500;
+    }
+
+    .nav-buttons {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      pointer-events: auto;
+    }
+
+    .nav-btn {
+      padding: clamp(0.52rem, 1.3vh, 0.7rem) clamp(1.1rem, 2.5vw, 1.5rem);
+      border-radius: 999px;
+      border: 1px solid rgba(244, 248, 255, 0.25);
+      background: rgba(11, 26, 43, 0.54);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: var(--snow-white);
+      font-family: var(--font-sans);
+      font-size: clamp(0.8rem, 1.4vw, 0.92rem);
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      cursor: pointer;
+      transition: background 0.3s, border-color 0.3s, box-shadow 0.3s, transform 0.25s;
+    }
+
+    .nav-btn:hover {
+      background: rgba(255, 207, 122, 0.22);
+      border-color: rgba(255, 207, 122, 0.68);
+      color: var(--gold-warm);
+      box-shadow: 0 0 22px rgba(255, 207, 122, 0.28);
+      transform: translateY(-1px);
+    }
+
+    .nav-btn.hidden-btn {
+      display: none;
+    }
+
+    /* ==========================================================================
+       5. KHUNG KÍNH MỜ NHẬP VĂN BẢN (~100 CHỮ) TRÊN CÁC SLIDE
+       ========================================================================== */
+    .story-box {
+      position: absolute;
+      z-index: 20;
+      width: clamp(255px, 34vw, 440px);
+      max-width: calc(100vw - 2rem);
+      padding: clamp(0.85rem, 1.8vw, 1.3rem);
+      border-radius: 16px;
+      background: var(--glass-bg);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
+    .story-box.pos-bl {
+      left: clamp(1rem, 3.5vw, 3rem);
+      bottom: clamp(5.2rem, 11vh, 6.8rem);
+      text-align: left;
+    }
+
+    .story-box.pos-br {
+      right: clamp(1rem, 3.5vw, 3rem);
+      bottom: clamp(5.2rem, 11vh, 6.8rem);
+      text-align: right;
+    }
+
+    .story-box.pos-tl {
+      left: clamp(1rem, 3.5vw, 3rem);
+      top: clamp(1.2rem, 4vh, 2.8rem);
+      text-align: left;
+    }
+
+    .story-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.02rem, 1.8vw, 1.32rem);
+      color: var(--gold-warm);
+      font-weight: 600;
+      letter-spacing: 0.02em;
+    }
+
+    .story-input {
+      width: 100%;
+      min-height: clamp(68px, 11vh, 108px);
+      max-height: 20vh;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      color: var(--snow-white);
+      font-family: var(--font-sans);
+      font-size: clamp(0.8rem, 1.25vw, 0.96rem);
+      line-height: 1.58;
+      overflow-y: auto;
+      user-select: text;
+      touch-action: pan-y;
+    }
+
+    .story-input::placeholder {
+      color: rgba(244, 248, 255, 0.48);
+      font-style: italic;
+    }
+
+    .story-box.pos-br .story-input {
+      text-align: right;
+    }
+
+    .story-input::-webkit-scrollbar {
+      width: 4px;
+    }
+    .story-input::-webkit-scrollbar-thumb {
+      background: rgba(255, 207, 122, 0.38);
+      border-radius: 4px;
+    }
+
+    /* ==========================================================================
+       6. CẢNH VECTOR SVG CHUNG & HIỆU ỨNG ĐỘNG TỪNG SLIDE
+       ========================================================================== */
+    .scene-svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      pointer-events: none;
+    }
+
+    /* --- Tuyết rơi đa tầng (CSS Parallax + Bokeh) --- */
+    .snow-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 7;
+      overflow: hidden;
+    }
+
+    .flake {
+      position: absolute;
+      top: -12px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffffff 25%, rgba(244, 248, 255, 0.15) 100%);
+      animation: snowfall linear infinite;
+      will-change: transform;
+    }
+
+    .flake.bokeh {
+      filter: blur(2.5px);
+      background: radial-gradient(circle, rgba(255, 245, 224, 0.75) 15%, rgba(244, 248, 255, 0) 100%);
+    }
+
+    @keyframes snowfall {
+      0% { transform: translate3d(0, -5vh, 0); opacity: 0; }
+      10% { opacity: var(--flake-opacity, 0.85); }
+      90% { opacity: var(--flake-opacity, 0.85); }
+      100% { transform: translate3d(var(--drift, 40px), 108vh, 0); opacity: 0; }
+    }
+
+    /* --- SLIDE 1: Đêm tuyết ngoài nhà --- */
+    .star-twinkle {
+      animation: twinkle 3.8s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    @keyframes twinkle {
+      0%, 100% { opacity: 0.3; transform: scale(0.8); }
+      50% { opacity: 1; transform: scale(1.2); }
+    }
+
+    .window-flicker {
+      animation: warmFlicker 4.4s ease-in-out infinite;
+    }
+    @keyframes warmFlicker {
+      0%, 100% { opacity: 0.94; }
+      32% { opacity: 0.76; }
+      62% { opacity: 1; }
+      85% { opacity: 0.84; }
+    }
+
+    .lantern-swing {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: lanternSwing 4.8s ease-in-out infinite;
+    }
+    @keyframes lanternSwing {
+      0%, 100% { transform: rotate(-2.5deg); }
+      50% { transform: rotate(2.5deg); }
+    }
+
+    .chimney-smoke {
+      animation: smokeRise 7.2s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: bottom center;
+    }
+    .chimney-smoke.d1 { animation-delay: -1.8s; }
+    .chimney-smoke.d2 { animation-delay: -3.6s; }
+    .chimney-smoke.d3 { animation-delay: -5.4s; }
+
+    @keyframes smokeRise {
+      0% { transform: translate(0, 0) scale(0.55); opacity: 0; }
+      18% { opacity: 0.52; }
+      60% { transform: translate(22px, -85px) scale(1.25); opacity: 0.35; }
+      100% { transform: translate(-12px, -175px) scale(1.85); opacity: 0; }
+    }
+
+    /* Cánh cửa 3D ở Slide 1 cho hiệu ứng mở cửa 1 -> 2 */
+    #cottage-door-group {
+      transform-box: fill-box;
+      transform-origin: left center;
+      transition: transform 0.95s var(--ease-cinema);
+    }
+
+    #door-spill-light {
+      opacity: 0;
+      transition: opacity 0.85s ease-in;
+    }
+
+    .slide-1-door-opening #cottage-door-group {
+      transform: perspective(700px) rotateY(-78deg);
+    }
+
+    .slide-1-door-opening #door-spill-light {
+      opacity: 1;
+    }
+
+    /* --- SLIDE 2: Bếp bánh --- */
+    .pendant-lamp {
+      transform-box: fill-box;
+      transform-origin: top center;
+      animation: lampSway 5.5s ease-in-out infinite;
+    }
+    @keyframes lampSway {
+      0%, 100% { transform: rotate(-1.8deg); }
+      50% { transform: rotate(1.8deg); }
+    }
+
+    .kitchen-steam {
+      animation: steamFloat 4.6s ease-out infinite;
+      transform-box: fill-box;
+      transform-origin: bottom center;
+    }
+    .kitchen-steam.s2 { animation-delay: -1.5s; }
+    .kitchen-steam.s3 { animation-delay: -3.1s; }
+
+    @keyframes steamFloat {
+      0% { transform: translateY(0) scale(0.7); opacity: 0; }
+      25% { opacity: 0.55; }
+      100% { transform: translateY(-78px) scale(1.45); opacity: 0; }
+    }
+
+    .baker-breathe {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      animation: breatheIdle 4.2s ease-in-out infinite;
+    }
+    @keyframes breatheIdle {
+      0%, 100% { transform: scaleY(1) translateY(0); }
+      50% { transform: scaleY(1.015) translateY(-2px); }
+    }
+
+    /* --- SLIDE 3: POV nhào bột --- */
+    .pov-rolling-group {
+      transform-box: fill-box;
+      transform-origin: center bottom;
+      animation: rollDough 2.5s ease-in-out infinite;
+    }
+    @keyframes rollDough {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-38px) rotate(-1deg); }
+    }
+
+    .dough-stretch {
+      transform-box: fill-box;
+      transform-origin: center center;
+      animation: doughSquish 2.5s ease-in-out infinite;
+    }
+    @keyframes doughSquish {
+      0%, 100% { transform: scaleY(1) scaleX(1); }
+      50% { transform: scaleY(1.13) scaleX(0.95); }
+    }
+
+    .flour-float {
+      animation: flourDrift 5s ease-in-out infinite;
+    }
+    @keyframes flourDrift {
+      0%, 100% { transform: translate(0, 0); opacity: 0.4; }
+      50% { transform: translate(12px, -18px); opacity: 0.85; }
+    }
+
+    /* --- SLIDE 4: Lò nướng & lửa --- */
+    .oven-flame {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      animation: flameDance 1.1s ease-in-out infinite alternate;
+    }
+    .oven-flame.f2 { animation-duration: 0.85s; animation-delay: -0.35s; }
+    .oven-flame.f3 { animation-duration: 1.3s; animation-delay: -0.7s; }
+    @keyframes flameDance {
+      0% { transform: scaleY(0.86) skewX(-3.5deg); opacity: 0.8; }
+      100% { transform: scaleY(1.16) skewX(3.5deg); opacity: 1; }
+    }
+
+    .oven-glow-pulse {
+      animation: ovenGlow 1.7s ease-in-out infinite alternate;
+    }
+    @keyframes ovenGlow {
+      0% { opacity: 0.52; }
+      100% { opacity: 0.96; }
+    }
+
+    .pastry-rise {
+      transform-box: fill-box;
+      transform-origin: bottom center;
+      animation: pastryPuff 3.8s ease-in-out infinite alternate;
+    }
+    @keyframes pastryPuff {
+      0% { transform: scaleY(0.91); }
+      100% { transform: scaleY(1.14); }
+    }
+
+    /* --- SLIDE 5: Hộc bàn gỗ & 5 ảnh kỷ niệm --- */
+    .drawer-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(1rem, 3vw, 2.5rem);
+      padding-bottom: clamp(5.5rem, 12vh, 7.5rem);
+      z-index: 10;
+      background: radial-gradient(circle at 35% 25%, rgba(255, 195, 110, 0.14) 0%, rgba(10, 14, 22, 0.94) 75%);
+    }
+
+    .wooden-drawer {
+      position: relative;
+      width: min(920px, 92vw);
+      padding: clamp(1.1rem, 2.8vw, 2.2rem);
+      border-radius: 14px;
+      background:
+        radial-gradient(circle at 20% 20%, rgba(255, 207, 122, 0.12), transparent 55%),
+        repeating-linear-gradient(
+          90deg,
+          rgba(255, 207, 122, 0.03) 0px,
+          rgba(255, 207, 122, 0.03) 2px,
+          transparent 2px,
+          transparent 22px
+        ),
+        linear-gradient(145deg, #4f311d 0%, #341e10 55%, #231309 100%);
+      border: clamp(7px, 1.1vw, 14px) solid #613c24;
+      box-shadow:
+        inset 0 18px 36px rgba(0, 0, 0, 0.78),
+        inset 0 -5px 14px rgba(255, 207, 122, 0.15),
+        0 28px 70px rgba(0, 0, 0, 0.85);
+    }
+
+    /* Góc đồng trang trí hộc bàn */
+    .drawer-corner {
+      position: absolute;
+      width: 24px;
+      height: 24px;
+      border: 2px solid rgba(214, 164, 86, 0.45);
+      pointer-events: none;
+    }
+    .drawer-corner.tl { top: 8px; left: 8px; border-right: none; border-bottom: none; }
+    .drawer-corner.tr { top: 8px; right: 8px; border-left: none; border-bottom: none; }
+    .drawer-corner.bl { bottom: 8px; left: 8px; border-right: none; border-top: none; }
+    .drawer-corner.br { bottom: 8px; right: 8px; border-left: none; border-top: none; }
+
+    .drawer-handle {
+      position: absolute;
+      bottom: -22px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: clamp(76px, 13vw, 130px);
+      height: 13px;
+      border-radius: 6px;
+      background: linear-gradient(180deg, #e5b869 0%, #8c6223 100%);
+      box-shadow: 0 7px 16px rgba(0, 0, 0, 0.72);
+    }
+
+    .drawer-prop-svg {
+      position: absolute;
+      top: 10px;
+      right: 14px;
+      width: clamp(64px, 9vw, 110px);
+      height: auto;
+      opacity: 0.88;
+      pointer-events: none;
+    }
+
+    .photos-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: clamp(0.65rem, 1.8vw, 1.35rem);
+      align-items: center;
+    }
+
+    .photo-frame {
+      grid-column: span 2;
+      position: relative;
+      background: linear-gradient(160deg, #faf4ea 0%, #ede2cf 100%);
+      padding: clamp(0.35rem, 0.8vw, 0.62rem);
+      padding-bottom: clamp(0.9rem, 1.9vw, 1.4rem);
+      border-radius: 5px;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.6);
+      transition: transform 0.35s var(--ease-cinema), box-shadow 0.35s;
+    }
+
+    .photo-frame:nth-child(1) { transform: rotate(-1.5deg); }
+    .photo-frame:nth-child(2) { transform: rotate(0.8deg); }
+    .photo-frame:nth-child(3) { transform: rotate(1.4deg); }
+    .photo-frame:nth-child(4) { grid-column: 2 / span 2; transform: rotate(-1deg); }
+    .photo-frame:nth-child(5) { grid-column: 4 / span 2; transform: rotate(1.2deg); }
+
+    .photo-frame:hover {
+      transform: scale(1.03) rotate(0deg) translateY(-3px);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.78);
+      z-index: 4;
+    }
+
+    .photo-inner {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 3px;
+      overflow: hidden;
+      background: linear-gradient(135deg, #2b211a 0%, #1a130e 100%);
+      border: 1px solid rgba(92, 57, 34, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .photo-inner img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .photo-placeholder {
+      display: none;
+      font-size: clamp(0.68rem, 1.1vw, 0.8rem);
+      color: rgba(244, 248, 255, 0.42);
+      letter-spacing: 0.04em;
+    }
+
+    .photo-inner.broken .photo-placeholder {
+      display: block;
+    }
+
+    @media (max-width: 600px) {
+      .photos-grid { grid-template-columns: repeat(2, 1fr); }
+      .photo-frame,
+      .photo-frame:nth-child(4),
+      .photo-frame:nth-child(5) { grid-column: span 1; }
+      .photo-frame:nth-child(5) {
+        grid-column: 1 / -1;
+        width: 52%;
+        justify-self: center;
+      }
+    }
+
+    /* --- SLIDE 6: Bên máy tính --- */
+    .screen-flicker {
+      animation: screenPulse 2.6s ease-in-out infinite;
+    }
+    @keyframes screenPulse {
+      0%, 100% { opacity: 0.94; }
+      50% { opacity: 0.72; }
+    }
+
+    .typing-hand {
+      animation: handType 0.5s ease-in-out infinite alternate;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+    .typing-hand.right { animation-delay: -0.25s; }
+    @keyframes handType {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(-4px); }
+    }
+
+    .desk-lamp-bob {
+      animation: lampBob 5.2s ease-in-out infinite;
+      transform-box: fill-box;
+      transform-origin: bottom center;
+    }
+    @keyframes lampBob {
+      0%, 100% { transform: rotate(-0.8deg); }
+      50% { transform: rotate(0.8deg); }
+    }
+
+    /* --- SLIDE 7: Lá thư trên màn hình --- */
+    .monitor-world {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      background: radial-gradient(circle at 50% 45%, #122842 0%, #050b14 90%);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(1rem, 3vw, 2.5rem);
+      padding-bottom: clamp(5.2rem, 11vh, 6.8rem);
+    }
+
+    .monitor-bezel-glow {
+      position: absolute;
+      inset: clamp(0.6rem, 2vw, 1.5rem);
+      border-radius: 22px;
+      border: 1px solid rgba(130, 195, 255, 0.24);
+      box-shadow: inset 0 0 80px rgba(85, 165, 255, 0.14);
+      pointer-events: none;
+    }
+
+    .letter-paper {
+      position: relative;
+      z-index: 15;
+      width: min(740px, 92vw);
+      max-height: 73dvh;
+      padding: clamp(1.25rem, 3vw, 2.5rem);
+      border-radius: 12px;
+      background:
+        radial-gradient(circle at top right, rgba(255, 232, 185, 0.5), transparent 60%),
+        linear-gradient(160deg, #faf1e1 0%, #eeddc0 100%);
+      color: #2d1f14;
+      box-shadow:
+        0 24px 68px rgba(0, 0, 0, 0.72),
+        inset 0 0 34px rgba(173, 127, 68, 0.24);
+      border: 1px solid rgba(181, 137, 81, 0.35);
+      display: flex;
+      flex-direction: column;
+      gap: clamp(0.6rem, 1.5vh, 1rem);
+      transform-origin: left center;
+    }
+
+    .letter-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid rgba(92, 57, 34, 0.24);
+      padding-bottom: 0.65rem;
+    }
+
+    .letter-title {
+      font-family: var(--font-serif);
+      font-size: clamp(1.28rem, 2.6vw, 1.8rem);
+      color: #6b2421;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .wax-seal-svg {
+      width: clamp(30px, 4vw, 42px);
+      height: auto;
+    }
+
+    .cursor-blink {
+      display: inline-block;
+      width: 2px;
+      height: 1.1em;
+      background: #6b2421;
+      animation: blinkCursor 1s steps(1) infinite;
+    }
+
+    @keyframes blinkCursor {
+      0%, 49% { opacity: 1; }
+      50%, 100% { opacity: 0; }
+    }
+
+    .letter-textarea {
+      width: 100%;
+      min-height: clamp(180px, 38dvh, 380px);
+      max-height: 48dvh;
+      background: transparent;
+      border: none;
+      outline: none;
+      resize: none;
+      font-family: var(--font-serif);
+      font-size: clamp(0.95rem, 1.5vw, 1.14rem);
+      line-height: 1.78;
+      color: #2d1f14;
+      overflow-y: auto;
+      user-select: text;
+      touch-action: pan-y;
+    }
+
+    .letter-textarea::placeholder {
+      color: rgba(66, 44, 28, 0.45);
+      font-style: italic;
+    }
+
+    .letter-footer {
+      display: flex;
+      justify-content: flex-end;
+      padding-top: 0.4rem;
+    }
+
+    .letter-send-decor {
+      padding: 0.48rem 1.45rem;
+      border-radius: 999px;
+      border: 1px solid rgba(179, 36, 43, 0.48);
+      background: rgba(179, 36, 43, 0.1);
+      color: #8c1c22;
+      font-family: var(--font-serif);
+      font-size: clamp(0.85rem, 1.3vw, 0.96rem);
+      cursor: pointer;
+      transition: background 0.3s, transform 0.25s;
+    }
+
+    .letter-send-decor:hover {
+      background: rgba(179, 36, 43, 0.22);
+      transform: translateY(-1px);
+    }
+
+    .floating-mote {
+      position: absolute;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: radial-gradient(circle, #ffcf7a 0%, transparent 70%);
+      pointer-events: none;
+      animation: moteFloat 6.5s ease-in-out infinite;
+    }
+
+    @keyframes moteFloat {
+      0%, 100% { transform: translate(0, 0) scale(0.75); opacity: 0.22; }
+      50% { transform: translate(18px, -32px) scale(1.4); opacity: 0.9; }
+    }
+
+    /* --- SLIDE 8: Quyển sổ da đóng kín --- */
+    .book-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      padding-bottom: clamp(5rem, 10vh, 6.5rem);
+      z-index: 12;
+      background: radial-gradient(circle at 50% 45%, rgba(255, 195, 110, 0.08) 0%, transparent 65%);
+    }
+
+    .leather-book-svg {
+      width: min(460px, 84vw);
+      height: auto;
+      max-height: 74dvh;
+      filter: drop-shadow(0 32px 62px rgba(0, 0, 0, 0.88));
+    }
+
+    .gold-shimmer {
+      animation: shimmerSweep 4.2s ease-in-out infinite;
+    }
+    @keyframes shimmerSweep {
+      0%, 100% { opacity: 0.9; filter: brightness(1); }
+      50% { opacity: 1; filter: brightness(1.3); }
+    }
+
+    /* ==========================================================================
+       7. HIỆU ỨNG CHUYỂN CẢNH ĐIỆN ẢNH GIỮA CÁC CẶP SLIDE
+       ========================================================================== */
+    .tx-1-to-2-out { animation: zoomDoorOut 1.45s var(--ease-cinema) forwards; }
+    .tx-1-to-2-in  { animation: fadeScaleIn 1.1s var(--ease-cinema) 0.55s both; }
+    @keyframes zoomDoorOut {
+      0%   { transform: scale(1) translate(0, 0); opacity: 1; }
+      65%  { transform: scale(2.85) translate(0%, -4%); opacity: 0.95; }
+      100% { transform: scale(3.5) translate(0%, -6%); opacity: 0; }
+    }
+    @keyframes fadeScaleIn {
+      0%   { opacity: 0; transform: scale(1.06); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .tx-morph-out { animation: morphOut 1.05s var(--ease-cinema) forwards; }
+    .tx-morph-in  { animation: morphIn 1.05s var(--ease-cinema) forwards; }
+    @keyframes morphOut {
+      0%   { opacity: 1; transform: scale(1); filter: blur(0px); }
+      100% { opacity: 0; transform: scale(1.12); filter: blur(4px); }
+    }
+    @keyframes morphIn {
+      0%   { opacity: 0; transform: scale(0.92); filter: blur(4px); }
+      100% { opacity: 1; transform: scale(1); filter: blur(0px); }
+    }
+
+    .tx-cross-out { animation: crossOut 1.05s ease-in-out forwards; }
+    .tx-cross-in  { animation: crossIn 1.05s ease-in-out forwards; }
+    @keyframes crossOut { 0% { opacity: 1; } 100% { opacity: 0; } }
+    @keyframes crossIn  { 0% { opacity: 0; } 100% { opacity: 1; } }
+
+    .tx-4-to-5-out { animation: zoomOvenOut 1.15s var(--ease-cinema) forwards; }
+    .tx-4-to-5-in  { animation: fadeFromBlackIn 1s ease-out 0.9s both; }
+    @keyframes zoomOvenOut {
+      0%   { transform: scale(1) translate(0, 0); opacity: 1; filter: brightness(1); }
+      55%  { transform: scale(2.4) translate(-12%, -10%); opacity: 1; filter: brightness(1.48); }
+      100% { transform: scale(3.4) translate(-18%, -14%); opacity: 0; filter: brightness(0.18); }
+    }
+    @keyframes fadeFromBlackIn {
+      0%   { opacity: 0; transform: scale(0.96); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    .tx-6-to-7-out { animation: zoomMonitorOut 1.2s var(--ease-cinema) forwards; }
+    .tx-6-to-7-in  { animation: monitorMaskIn 1.15s var(--ease-cinema) 0.25s both; }
+    @keyframes zoomMonitorOut {
+      0%   { transform: scale(1) translate(0, 0); opacity: 1; }
+      100% { transform: scale(2.9) translate(0%, 2%); opacity: 0; }
+    }
+    @keyframes monitorMaskIn {
+      0%   { opacity: 0; transform: scale(0.84); clip-path: inset(18% 20% 18% 20% round 18px); }
+      100% { opacity: 1; transform: scale(1); clip-path: inset(0% 0% 0% 0% round 0px); }
+    }
+
+    .tx-7-to-8-out { animation: closeBookOut 1.25s var(--ease-cinema) forwards; }
+    .tx-7-to-8-in  { animation: closeBookIn 1.2s var(--ease-cinema) 0.25s both; }
+    @keyframes closeBookOut {
+      0%   { opacity: 1; transform: perspective(1200px) rotateY(0deg) scale(1); }
+      65%  { opacity: 0.75; transform: perspective(1200px) rotateY(-58deg) scale(0.72); }
+      100% { opacity: 0; transform: perspective(1200px) rotateY(-90deg) scale(0.55); }
+    }
+    @keyframes closeBookIn {
+      0%   { opacity: 0; transform: perspective(1200px) rotateY(40deg) scale(0.82); }
+      100% { opacity: 1; transform: perspective(1200px) rotateY(0deg) scale(1); }
+    }
+  </style>
+</head>
+<body>
+  <!-- ========================================================================
+       OVERLAY CHỜ TẢI ẢNH & KÍCH HOẠT ÂM THANH
+       ======================================================================== -->
+  <div id="loading-overlay" role="dialog" aria-modal="true" aria-label="Bắt đầu trình chiếu">
+    <svg class="loader-ornament" viewBox="0 0 200 44" fill="none">
+      <line x1="10" y1="22" x2="78" y2="22" stroke="#ffcf7a" stroke-width="1.2" opacity="0.6" />
+      <polygon points="100,8 106,18 116,22 106,26 100,36 94,26 84,22 94,18" fill="#ffcf7a" />
+      <line x1="122" y1="22" x2="190" y2="22" stroke="#ffcf7a" stroke-width="1.2" opacity="0.6" />
+    </svg>
+    <h1 class="loader-title">Đêm Giáng Sinh Ấm Áp</h1>
+    <p class="loader-sub">Một thước phim nhỏ dành riêng cho hai người. Bật âm thanh để cảm nhận trọn vẹn từng khoảnh khắc.</p>
+    <button id="start-btn" type="button">Nhấn để bắt đầu</button>
+  </div>
+
+  <!-- Lớp nhiễu phim (Film Grain SVG) -->
+  <svg id="film-grain" width="100%" height="100%" aria-hidden="true">
+    <filter id="grainFilter">
+      <feTurbulence type="fractalNoise" baseFrequency="0.78" numOctaves="3" stitchTiles="stitch" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#grainFilter)" />
+  </svg>
+
+  <!-- Màn đen & quét sáng dùng cho chuyển cảnh -->
+  <div id="blackout-curtain" aria-hidden="true"></div>
+  <div id="warm-sweep" aria-hidden="true"></div>
+
+  <!-- Nút bật/tắt âm thanh góc trên phải -->
+  <button id="audio-toggle" type="button" aria-label="Bật hoặc tắt âm thanh">
+    <svg id="audio-icon" viewBox="0 0 24 24">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+      <path class="sound-wave" d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+      <path class="sound-wave" d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+    </svg>
+    <span id="audio-label">Âm thanh: Bật</span>
+  </button>
+
+  <!-- ========================================================================
+       KHUNG TRÌNH CHIẾU CHÍNH (8 SLIDE)
+       ======================================================================== -->
+  <main id="cinema-stage">
+
+    <!-- ==================== SLIDE 1: ĐÊM TUYẾT NGOÀI NHÀ ==================== -->
+    <section class="slide active" data-slide="1" aria-label="Slide 1: Đêm tuyết ngoài nhà">
+      <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#050c17" />
+            <stop offset="48%" stop-color="#0d2138" />
+            <stop offset="100%" stop-color="#193556" />
+          </linearGradient>
+          <radialGradient id="moonHalo" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f4f8ff" stop-opacity="0.32" />
+            <stop offset="55%" stop-color="#8ab4e8" stop-opacity="0.08" />
+            <stop offset="100%" stop-color="#0d2138" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="winGlow1" cx="50%" cy="50%" r="52%">
+            <stop offset="0%" stop-color="#fff1c4" />
+            <stop offset="55%" stop-color="#ffcf7a" />
+            <stop offset="100%" stop-color="#d46e18" />
+          </radialGradient>
+          <radialGradient id="winSpillSnow" cx="50%" cy="35%" r="55%">
+            <stop offset="0%" stop-color="#ffcf7a" stop-opacity="0.36" />
+            <stop offset="100%" stop-color="#ffb347" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="doorSpillGrad" cx="50%" cy="50%" r="55%">
+            <stop offset="0%" stop-color="#ffe7a8" stop-opacity="0.98" />
+            <stop offset="100%" stop-color="#ffb347" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="snowGround1" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#e4effc" />
+            <stop offset="55%" stop-color="#bed2eb" />
+            <stop offset="100%" stop-color="#8aa7cc" />
+          </linearGradient>
+          <linearGradient id="mistValley" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#29486b" stop-opacity="0" />
+            <stop offset="100%" stop-color="#29486b" stop-opacity="0.55" />
+          </linearGradient>
+        </defs>
+
+        <!-- Nền trời đêm -->
+        <rect width="1600" height="900" fill="url(#sky1)" />
+
+        <!-- Trăng lưỡi liềm & quầng sáng -->
+        <circle cx="1290" cy="145" r="145" fill="url(#moonHalo)" />
+        <g opacity="0.92">
+          <path d="M1302 98 A46 46 0 1 0 1330 176 A38 38 0 1 1 1302 98 Z" fill="#f4f8ff" />
+        </g>
+
+        <!-- Các ngôi sao & tia lấp lánh 4 cánh -->
+        <g fill="#f4f8ff">
+          <path class="star-twinkle" d="M220,115 L223,124 L232,127 L223,130 L220,139 L217,130 L208,127 L217,124 Z" />
+          <path class="star-twinkle" style="animation-delay:-1.5s" d="M680,140 L682,147 L689,149 L682,151 L680,158 L678,151 L671,149 L678,147 Z" />
+          <path class="star-twinkle" style="animation-delay:-2.4s" d="M1060,95 L1063,103 L1071,106 L1063,109 L1060,117 L1057,109 L1049,106 L1057,103 Z" />
+          <circle class="star-twinkle" style="animation-delay:-0.9s" cx="420" cy="95" r="2" />
+          <circle class="star-twinkle" style="animation-delay:-1.9s" cx="880" cy="112" r="2.2" />
+          <circle class="star-twinkle" style="animation-delay:-2.8s" cx="1440" cy="230" r="2.4" />
+          <circle class="star-twinkle" style="animation-delay:-1.2s" cx="315" cy="235" r="1.6" />
+          <circle class="star-twinkle" style="animation-delay:-0.4s" cx="530" cy="195" r="1.8" />
+        </g>
+
+        <!-- Dãy núi tuyết xa + sương mù thung lũng -->
+        <path d="M0 540 L180 415 L360 510 L560 390 L790 515 L1020 405 L1250 495 L1460 395 L1600 475 L1600 720 L0 720 Z" fill="#10253d" />
+        <path d="M180 415 L235 452 L200 462 L180 415 Z M560 390 L635 435 L580 448 L560 390 Z M1020 405 L1085 445 L1035 452 L1020 405 Z M1460 395 L1515 432 L1470 438 L1460 395 Z" fill="#89a8cf" opacity="0.45" />
+        <rect x="0" y="450" width="1600" height="220" fill="url(#mistValley)" />
+
+        <!-- Đồi tuyết trung cảnh & tiền cảnh -->
+        <path d="M0 625 Q390 555 800 622 T1600 605 L1600 900 L0 900 Z" fill="#1b3452" />
+        <path d="M0 680 Q440 622 860 678 T1600 668 L1600 900 L0 900 Z" fill="url(#snowGround1)" />
+
+        <!-- Lối đá phủ tuyết dẫn vào cửa -->
+        <path d="M760 680 Q745 770 695 900 L910 900 Q855 770 840 680 Z" fill="#8ba3bf" opacity="0.45" />
+
+        <!-- Rừng thông xa -->
+        <g fill="#0c201a" opacity="0.75">
+          <polygon points="90,505 55,615 125,615" />
+          <polygon points="155,485 115,615 195,615" />
+          <polygon points="1410,490 1370,615 1450,615" />
+          <polygon points="1485,510 1450,615 1520,615" />
+        </g>
+
+        <!-- Cây thông phủ tuyết chi tiết bên trái -->
+        <g transform="translate(230, 365)">
+          <rect x="-16" y="235" width="32" height="80" fill="#362014" />
+          <polygon points="0,0 -82,108 82,108" fill="#173a2d" />
+          <polygon points="0,58 -105,172 105,172" fill="#133126" />
+          <polygon points="0,120 -128,238 128,238" fill="#0e271e" />
+          <polygon points="0,178 -148,290 148,290" fill="#0b1f17" />
+          <!-- Lớp tuyết dày trên cành -->
+          <path d="M0,0 L-44,58 Q-12,44 0,56 Q12,44 44,58 Z" fill="#eef5ff" />
+          <path d="M-56,108 Q0,84 56,108 L-74,132 Q0,104 74,132 Z" fill="#e5effc" />
+          <path d="M-82,172 Q0,145 82,172 L-98,196 Q0,168 98,196 Z" fill="#dce8f7" />
+          <path d="M-104,238 Q0,210 104,238 L-118,260 Q0,232 118,260 Z" fill="#d0e0f2" />
+        </g>
+
+        <!-- Cây thông phủ tuyết chi tiết bên phải -->
+        <g transform="translate(1365, 385)">
+          <rect x="-15" y="225" width="30" height="75" fill="#362014" />
+          <polygon points="0,0 -78,104 78,104" fill="#173a2d" />
+          <polygon points="0,55 -100,165 100,165" fill="#133126" />
+          <polygon points="0,115 -122,228 122,228" fill="#0e271e" />
+          <polygon points="0,170 -140,278 140,278" fill="#0b1f17" />
+          <path d="M0,0 L-40,54 Q0,42 40,54 Z" fill="#eef5ff" />
+          <path d="M-54,104 Q0,82 54,104 L-70,126 Q0,100 70,126 Z" fill="#e5effc" />
+          <path d="M-80,165 Q0,140 80,165 L-96,188 Q0,162 96,188 Z" fill="#dce8f7" />
+        </g>
+
+        <!-- Khói ống khói bay lên uốn lượn -->
+        <g transform="translate(968, 232)">
+          <circle class="chimney-smoke" cx="0" cy="0" r="18" fill="#dce8f7" opacity="0.48" />
+          <circle class="chimney-smoke d1" cx="7" cy="-12" r="23" fill="#dce8f7" opacity="0.42" />
+          <circle class="chimney-smoke d2" cx="-6" cy="-22" r="27" fill="#dce8f7" opacity="0.35" />
+          <circle class="chimney-smoke d3" cx="4" cy="-30" r="30" fill="#dce8f7" opacity="0.28" />
+        </g>
+
+        <!-- Ánh sáng vàng từ cửa sổ hắt xuống tuyết -->
+        <ellipse cx="655" cy="695" rx="115" ry="26" fill="url(#winSpillSnow)" class="window-flicker" />
+        <ellipse cx="945" cy="695" rx="115" ry="26" fill="url(#winSpillSnow)" class="window-flicker" />
+
+        <!-- Ngôi nhà gỗ kiểu Âu siêu chi tiết -->
+        <g transform="translate(800, 495)">
+          <!-- Ống khói xếp đá -->
+          <rect x="134" y="-250" width="56" height="135" rx="4" fill="#594742" stroke="#362824" stroke-width="3" />
+          <g stroke="#3b2c28" stroke-width="2" opacity="0.7">
+            <line x1="134" y1="-220" x2="190" y2="-220" />
+            <line x1="134" y1="-195" x2="190" y2="-195" />
+            <line x1="162" y1="-220" x2="162" y2="-195" />
+            <line x1="134" y1="-170" x2="190" y2="-170" />
+          </g>
+          <rect x="128" y="-258" width="68" height="15" rx="5" fill="#eef5ff" />
+
+          <!-- Nền móng đá -->
+          <rect x="-228" y="155" width="456" height="32" rx="4" fill="#4f433e" stroke="#2e2420" stroke-width="3" />
+
+          <!-- Thân nhà gỗ & khung cột kiểu Âu (Half-Timbered) -->
+          <rect x="-224" y="-55" width="448" height="215" fill="#593622" stroke="#331c0f" stroke-width="4" />
+          <g stroke="#3d2213" stroke-width="2" opacity="0.55">
+            <line x1="-224" y1="-20" x2="224" y2="-20" />
+            <line x1="-224" y1="15" x2="224" y2="15" />
+            <line x1="-224" y1="50" x2="224" y2="50" />
+            <line x1="-224" y1="85" x2="224" y2="85" />
+            <line x1="-224" y1="120" x2="224" y2="120" />
+          </g>
+          <!-- Cột gỗ đứng trang trí -->
+          <rect x="-224" y="-55" width="16" height="215" fill="#3a2113" />
+          <rect x="208" y="-55" width="16" height="215" fill="#3a2113" />
+          <rect x="-76" y="-55" width="12" height="215" fill="#3a2113" />
+          <rect x="64" y="-55" width="12" height="215" fill="#3a2113" />
+
+          <!-- Mái dốc phủ tuyết dày + băng nhũ (icicles) -->
+          <polygon points="0,-232 -272,-40 272,-40" fill="#422617" stroke="#26130a" stroke-width="4" />
+          <path d="M0,-240 L-280,-42 Q-254,-20 -226,-35 Q-165,-18 -112,-34 Q0,-200 112,-34 Q165,-18 226,-35 Q254,-20 280,-42 Z" fill="#eef5ff" />
+          <!-- Băng nhũ dọc mái hiên -->
+          <g fill="#d6e9ff" opacity="0.82">
+            <polygon points="-240,-34 -234,-34 -237,-15" />
+            <polygon points="-210,-32 -203,-32 -206.5,-8" />
+            <polygon points="-160,-30 -154,-30 -157,-14" />
+            <polygon points="154,-30 160,-30 157,-13" />
+            <polygon points="204,-32 211,-32 207.5,-9" />
+            <polygon points="236,-34 242,-34 239,-16" />
+          </g>
+
+          <!-- Cửa sổ tròn trên gác mái -->
+          <g class="window-flicker" transform="translate(0, -115)">
+            <circle cx="0" cy="0" r="30" fill="url(#winGlow1)" stroke="#331c0f" stroke-width="6" />
+            <line x1="0" y1="-30" x2="0" y2="30" stroke="#331c0f" stroke-width="3.5" />
+            <line x1="-30" y1="0" x2="30" y2="0" stroke="#331c0f" stroke-width="3.5" />
+          </g>
+
+          <!-- Cửa sổ trái phát sáng vàng ấm -->
+          <g class="window-flicker" transform="translate(-145, 25)">
+            <rect x="-44" y="-38" width="88" height="90" rx="4" fill="url(#winGlow1)" stroke="#331c0f" stroke-width="6" />
+            <line x1="0" y1="-38" x2="0" y2="52" stroke="#331c0f" stroke-width="4" />
+            <line x1="-44" y1="7" x2="44" y2="7" stroke="#331c0f" stroke-width="4" />
+            <rect x="-50" y="50" width="100" height="12" rx="5" fill="#eef5ff" />
+          </g>
+
+          <!-- Cửa sổ phải phát sáng vàng ấm -->
+          <g class="window-flicker" style="animation-delay:-1.7s" transform="translate(145, 25)">
+            <rect x="-44" y="-38" width="88" height="90" rx="4" fill="url(#winGlow1)" stroke="#331c0f" stroke-width="6" />
+            <line x1="0" y1="-38" x2="0" y2="52" stroke="#331c0f" stroke-width="4" />
+            <line x1="-44" y1="7" x2="44" y2="7" stroke="#331c0f" stroke-width="4" />
+            <rect x="-50" y="50" width="100" height="12" rx="5" fill="#eef5ff" />
+          </g>
+
+          <!-- Ánh sáng tràn ra khi mở cửa (Slide 1 -> 2) -->
+          <rect x="-46" y="18" width="92" height="166" rx="4" fill="#ffe4a1" />
+          <ellipse id="door-spill-light" cx="0" cy="120" rx="200" ry="120" fill="url(#doorSpillGrad)" />
+
+          <!-- Cánh cửa gỗ chính 3D + Vòng nguyệt quế -->
+          <g id="cottage-door-group">
+            <rect x="-46" y="18" width="92" height="166" rx="4" fill="#3a2113" stroke="#24130a" stroke-width="5" />
+            <rect x="-33" y="34" width="66" height="54" rx="2" fill="#4b2b19" stroke="#2b170c" stroke-width="2" />
+            <rect x="-33" y="102" width="66" height="62" rx="2" fill="#4b2b19" stroke="#2b170c" stroke-width="2" />
+            <circle cx="29" cy="102" r="5" fill="#ffcf7a" />
+            <!-- Vòng nguyệt quế Giáng Sinh -->
+            <circle cx="0" cy="60" r="18" fill="none" stroke="#18472f" stroke-width="8" />
+            <circle cx="0" cy="60" r="18" fill="none" stroke="#266946" stroke-width="3" stroke-dasharray="4 5" />
+            <path d="M-8,75 L0,69 L8,75 L5,85 L0,79 L-5,85 Z" fill="#b3242b" />
+            <circle cx="-11" cy="52" r="2.5" fill="#b3242b" />
+            <circle cx="11" cy="55" r="2.5" fill="#b3242b" />
+          </g>
+
+          <!-- Đèn lồng treo bên cửa đung đưa nhẹ -->
+          <g class="lantern-swing" transform="translate(-58, 36)">
+            <line x1="0" y1="0" x2="-12" y2="0" stroke="#24130a" stroke-width="3" />
+            <rect x="-18" y="4" width="14" height="20" rx="3" fill="#ffcf7a" stroke="#24130a" stroke-width="2.5" class="window-flicker" />
+          </g>
+        </g>
+
+        <!-- Hàng rào gỗ phủ tuyết hai bên -->
+        <g fill="#4c2e1c" stroke="#2b180d" stroke-width="2">
+          <rect x="70" y="655" width="445" height="12" />
+          <rect x="70" y="692" width="445" height="12" />
+          <rect x="100" y="632" width="22" height="84" rx="3" />
+          <rect x="195" y="632" width="22" height="84" rx="3" />
+          <rect x="290" y="632" width="22" height="84" rx="3" />
+          <rect x="385" y="632" width="22" height="84" rx="3" />
+          <rect x="480" y="632" width="22" height="84" rx="3" />
+
+          <rect x="1085" y="655" width="445" height="12" />
+          <rect x="1085" y="692" width="445" height="12" />
+          <rect x="1100" y="632" width="22" height="84" rx="3" />
+          <rect x="1195" y="632" width="22" height="84" rx="3" />
+          <rect x="1290" y="632" width="22" height="84" rx="3" />
+          <rect x="1385" y="632" width="22" height="84" rx="3" />
+          <rect x="1480" y="632" width="22" height="84" rx="3" />
+        </g>
+        <path d="M70 651 Q290 643 515 651 L515 659 L70 659 Z" fill="#eef5ff" />
+        <path d="M1085 651 Q1305 643 1530 651 L1530 659 L1085 659 Z" fill="#eef5ff" />
+      </svg>
+
+      <!-- Tuyết rơi đa tầng (có bokeh) -->
+      <div class="snow-layer" data-snow-count="58" data-bokeh="true"></div>
+
+      <div class="story-box pos-bl">
+        <h2 class="story-title">Đọc khi nhớ hoàng ngân nhé</h2>
+        <textarea class="story-input" maxlength="650" placeholder="100 ngày qua ngân cũng cho hoàng nhiều thế, nhớ hoàng thích hoàng sao chả bao giờ nhận nhỉ? hoàng tưởng hoàng được ngân cưng mãi nên mới ngang bướng vậy cơ, giờ ngân đi mất tiêu haha."></textarea>
+      </div>
+      <div class="vignette"></div>
+    </section>
+
+    <!-- ==================== SLIDE 2: BƯỚC VÀO CỬA, THẤY BẾP BÁNH ==================== -->
+    <section class="slide" data-slide="2" aria-label="Slide 2: Bếp bánh ấm cúng">
+      <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="kitchenWall2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#22150d" />
+            <stop offset="55%" stop-color="#3d2415" />
+            <stop offset="100%" stop-color="#21130b" />
+          </linearGradient>
+          <radialGradient id="lampHalo2" cx="50%" cy="32%" r="58%">
+            <stop offset="0%" stop-color="#ffebb3" stop-opacity="0.56" />
+            <stop offset="52%" stop-color="#ffb347" stop-opacity="0.18" />
+            <stop offset="100%" stop-color="#ffb347" stop-opacity="0" />
+          </radialGradient>
+          <linearGradient id="lampCone2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#ffe7a3" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#ffb347" stop-opacity="0" />
+          </linearGradient>
+          <linearGradient id="woodCounter2" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#7d4f2d" />
+            <stop offset="100%" stop-color="#452713" />
+          </linearGradient>
+        </defs>
+
+        <!-- Tường bếp & xà gỗ trần nhà -->
+        <rect width="1600" height="900" fill="url(#kitchenWall2)" />
+        <rect x="0" y="0" width="1600" height="44" fill="#2b190f" />
+        <rect x="180" y="0" width="38" height="90" fill="#26160d" />
+        <rect x="1380" y="0" width="38" height="90" fill="#26160d" />
+
+        <circle cx="800" cy="240" r="620" fill="url(#lampHalo2)" class="window-flicker" />
+
+        <!-- Kệ gỗ treo tường bên trái với hũ gia vị & đĩa gốm -->
+        <g transform="translate(560, 210)">
+          <rect x="0" y="0" width="260" height="14" rx="3" fill="#54331d" />
+          <rect x="20" y="-42" width="28" height="42" rx="4" fill="#d9cbb8" opacity="0.85" />
+          <rect x="24" y="-48" width="20" height="7" rx="2" fill="#8f5c36" />
+          <rect x="65" y="-36" width="26" height="36" rx="4" fill="#c79e6b" opacity="0.8" />
+          <circle cx="135" cy="-26" r="24" fill="#e8dfd1" stroke="#b5a692" stroke-width="2" />
+          <circle cx="195" cy="-22" r="20" fill="#d6cab8" stroke="#a69783" stroke-width="2" />
+        </g>
+
+        <!-- Cửa sổ nhỏ nhìn ra trời tuyết đêm -->
+        <g transform="translate(310, 285)">
+          <rect x="-125" y="-115" width="250" height="230" rx="8" fill="#0b1d33" stroke="#5c3820" stroke-width="15" />
+          <polygon points="-70,110 -40,25 -10,110" fill="#0d261d" />
+          <polygon points="20,110 55,15 90,110" fill="#091d16" />
+          <line x1="0" y1="-115" x2="0" y2="115" stroke="#5c3820" stroke-width="8" />
+          <line x1="-125" y1="0" x2="125" y2="0" stroke="#5c3820" stroke-width="8" />
+        </g>
+
+        <!-- Lò nướng gạch phía trước bên phải -->
+        <g transform="translate(1200, 440)">
+          <rect x="-170" y="-120" width="340" height="320" rx="12" fill="#2e2624" stroke="#171211" stroke-width="6" />
+          <rect x="-135" y="-55" width="270" height="180" rx="8" fill="#1c110b" stroke="#635147" stroke-width="4" />
+          <rect x="-115" y="-35" width="230" height="140" rx="4" fill="#ff8f2b" opacity="0.34" class="window-flicker" />
+          <rect x="-120" y="-92" width="240" height="12" rx="6" fill="#b3947e" />
+          <!-- Nồi đồng bốc hơi nước -->
+          <rect x="-70" y="-170" width="118" height="50" rx="6" fill="#b56b38" stroke="#7d431d" stroke-width="2" />
+          <ellipse cx="-11" cy="-170" rx="59" ry="10" fill="#d48852" />
+          <path class="kitchen-steam" d="M-30,-188 Q-48,-218 -24,-248" stroke="#f4f8ff" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.45" />
+          <path class="kitchen-steam s2" d="M0,-185 Q18,-216 -4,-248" stroke="#f4f8ff" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.4" />
+          <path class="kitchen-steam s3" d="M25,-190 Q40,-215 22,-242" stroke="#f4f8ff" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.35" />
+        </g>
+
+        <!-- Bàn bếp gỗ dài -->
+        <rect x="0" y="575" width="1600" height="325" fill="url(#woodCounter2)" />
+        <rect x="0" y="575" width="1600" height="18" fill="#99633a" />
+
+        <!-- Bát bột, cây cán, thớt gỗ & bao bột mì -->
+        <g transform="translate(520, 565)">
+          <path d="M-68,-26 Q0,38 68,-26 Z" fill="#dfd2bf" stroke="#9e8c76" stroke-width="3" />
+          <ellipse cx="0" cy="-26" rx="68" ry="15" fill="#f7efe2" />
+          <rect x="95" y="-12" width="118" height="18" rx="9" fill="#c7955d" />
+          <rect x="75" y="-8" width="22" height="10" rx="4" fill="#855229" />
+          <rect x="211" y="-8" width="22" height="10" rx="4" fill="#855229" />
+          <!-- Bao bột mì buộc dây -->
+          <path d="M-190,10 Q-195,-45 -165,-58 L-125,-58 Q-95,-45 -100,10 Z" fill="#e8dcc8" stroke="#b8a88f" stroke-width="2" />
+          <line x1="-170" y1="-44" x2="-120" y2="-44" stroke="#b3242b" stroke-width="3" />
+        </g>
+
+        <!-- Bóng lưng thanh niên mặc áo len & tạp dề (thở nhẹ) -->
+        <g class="baker-breathe" transform="translate(800, 480)">
+          <!-- Áo len đỏ Giáng Sinh -->
+          <path d="M-118,125 Q-122,-46 -56,-76 L56,-76 Q122,-46 118,125 Z" fill="#8f2026" />
+          <path d="M-45,-72 L-45,95 M0,-74 L0,95 M45,-72 L45,95" stroke="#6e151a" stroke-width="4" opacity="0.5" />
+          <!-- Tạp dề buộc nơ sau lưng -->
+          <path d="M-80,10 Q0,32 80,10 L88,128 L-88,128 Z" fill="#e6dac8" opacity="0.94" />
+          <line x1="-60" y1="-72" x2="-76" y2="12" stroke="#cfc1ae" stroke-width="9" />
+          <line x1="60" y1="-72" x2="76" y2="12" stroke="#cfc1ae" stroke-width="9" />
+          <path d="M-18,24 L-48,78 M18,24 L48,78" stroke="#cfc1ae" stroke-width="7" stroke-linecap="round" />
+          <!-- Cổ & đầu nhìn từ phía sau -->
+          <rect x="-24" y="-110" width="48" height="42" rx="14" fill="#d49e7a" />
+          <circle cx="0" cy="-142" r="54" fill="#241712" />
+          <path d="M-50,-138 Q0,-105 50,-138 Q48,-192 0,-196 Q-48,-192 -50,-138 Z" fill="#2d1d16" />
+        </g>
+
+        <!-- Đèn treo vàng ấm đung đưa nhẹ + nón ánh sáng -->
+        <g class="pendant-lamp" transform="translate(800, 0)">
+          <polygon points="-50,205 50,205 260,650 -260,650" fill="url(#lampCone2)" />
+          <line x1="0" y1="0" x2="0" y2="155" stroke="#1f140e" stroke-width="5" />
+          <path d="M-68,205 Q0,142 68,205 Z" fill="#3a2416" stroke="#ffcf7a" stroke-width="2" />
+          <ellipse cx="0" cy="208" rx="22" ry="12" fill="#ffe7a3" class="window-flicker" />
+        </g>
+      </svg>
+
+      <!-- Tuyết rơi nhẹ ngoài cửa sổ -->
+      <div class="snow-layer" data-snow-count="22" style="clip-path: inset(19% 72% 55% 11.5%);"></div>
+
+      <div class="story-box pos-br">
+        <h2 class="story-title">Làm gì tặng ngân noel bây giờ nhỉ</h2>
+        <textarea class="story-input" maxlength="650" placeholder="cái ngân tặng quà gì cho hoàng đó, 1 tỉ cái bánh hay sao? giận ngân rồi, ai bảo chả có bánh cho hoàng ăn cơ, ngân xạo. Hôm trước nghỉ chơi, hoàng cứ khó chịu cái gì ấy, nằm ngủ trưa mơ đi chơi với ngân ( đi chơi lần cuối hihi ) , tối đó vào tiktok định hỏi sao chưa ngủ thì thấy bị chặn mất rồi.."></textarea>
+      </div>
+      <div class="vignette"></div>
+    </section>
+
+    <!-- ==================== SLIDE 3: GÓC NHÌN THỨ NHẤT — NHÀO BỘT ==================== -->
+    <section class="slide" data-slide="3" aria-label="Slide 3: Góc nhìn thứ nhất nhào bột">
+      <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="tableTop3" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#59361f" />
+            <stop offset="50%" stop-color="#784a2a" />
+            <stop offset="100%" stop-color="#452714" />
+          </linearGradient>
+          <radialGradient id="flourDust3" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#fff8eb" stop-opacity="0.78" />
+            <stop offset="65%" stop-color="#fff8eb" stop-opacity="0.24" />
+            <stop offset="100%" stop-color="#fff8eb" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <!-- Mặt bàn gỗ POV -->
+        <rect width="1600" height="900" fill="url(#tableTop3)" />
+        <g stroke="#381f0f" stroke-width="3" opacity="0.35">
+          <line x1="0" y1="160" x2="1600" y2="160" />
+          <line x1="0" y1="340" x2="1600" y2="340" />
+          <line x1="0" y1="520" x2="1600" y2="520" />
+          <line x1="0" y1="700" x2="1600" y2="700" />
+        </g>
+
+        <!-- Bột mì rắc trên mặt bàn -->
+        <ellipse cx="800" cy="460" rx="360" ry="195" fill="url(#flourDust3)" />
+        <g fill="#fff8eb" opacity="0.8">
+          <circle class="flour-float" cx="520" cy="420" r="4" />
+          <circle class="flour-float" style="animation-delay:-1.2s" cx="555" cy="470" r="2.8" />
+          <circle class="flour-float" style="animation-delay:-2.5s" cx="1060" cy="410" r="3.5" />
+          <circle class="flour-float" style="animation-delay:-3.4s" cx="1020" cy="520" r="5" />
+          <circle cx="660" cy="300" r="3" />
+          <circle cx="930" cy="320" r="2.8" />
+        </g>
+
+        <!-- Khuôn cắt bánh quy hình ngôi sao & trái tim bằng kim loại -->
+        <polygon points="350,515 358,535 380,537 363,551 368,572 350,561 332,572 337,551 320,537 342,535" fill="none" stroke="#c8ced4" stroke-width="5" />
+        <path d="M1230,540 C1230,520 1200,520 1200,542 C1200,560 1230,578 1230,578 C1230,578 1260,560 1260,542 C1260,520 1230,520 1230,540 Z" fill="none" stroke="#c8ced4" stroke-width="5" />
+
+        <!-- Bát bột bên cạnh + muỗng gỗ -->
+        <g transform="translate(1290, 290)">
+          <circle cx="0" cy="0" r="142" fill="#dfd1bd" stroke="#9e8c76" stroke-width="9" />
+          <circle cx="0" cy="0" r="118" fill="#f7efe2" />
+          <circle cx="-18" cy="-12" r="44" fill="#efe0c6" opacity="0.65" />
+          <rect x="-18" y="-140" width="22" height="125" rx="8" fill="#a8703d" transform="rotate(28)" />
+        </g>
+
+        <!-- Khối bột đang được cán -->
+        <ellipse class="dough-stretch" cx="800" cy="455" rx="195" ry="122" fill="#f3dec0" stroke="#d9bc93" stroke-width="4" />
+
+        <!-- Hơi ấm bốc nhẹ từ bột -->
+        <path class="kitchen-steam" d="M745,385 Q725,335 750,285" stroke="#fff8eb" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.38" />
+        <path class="kitchen-steam s2" d="M848,380 Q870,330 842,282" stroke="#fff8eb" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.38" />
+
+        <!-- Cây cán bột + 2 cánh tay POV chuyển động nhịp nhàng -->
+        <g class="pov-rolling-group">
+          <rect x="520" y="428" width="560" height="54" rx="27" fill="#c9935b" stroke="#8f5e31" stroke-width="4" />
+          <rect x="445" y="440" width="75" height="30" rx="12" fill="#7d4a22" />
+          <rect x="1080" y="440" width="75" height="30" rx="12" fill="#7d4a22" />
+
+          <!-- Cánh tay trái -->
+          <g transform="translate(500, 460)">
+            <path d="M-32,0 L-145,440 L-12,440 L48,18 Z" fill="#8f2026" />
+            <rect x="-32" y="10" width="78" height="26" rx="8" fill="#70171c" transform="rotate(14)" />
+            <ellipse cx="10" cy="5" rx="46" ry="35" fill="#dfaa86" stroke="#b8825e" stroke-width="3" />
+          </g>
+
+          <!-- Cánh tay phải -->
+          <g transform="translate(1100, 460)">
+            <path d="M32,0 L145,440 L12,440 L-48,18 Z" fill="#8f2026" />
+            <rect x="-46" y="10" width="78" height="26" rx="8" fill="#70171c" transform="rotate(-14)" />
+            <ellipse cx="-10" cy="5" rx="46" ry="35" fill="#dfaa86" stroke="#b8825e" stroke-width="3" />
+          </g>
+        </g>
+      </svg>
+
+      <div class="story-box pos-tl">
+        <h2 class="story-title">chả biết làm bánh mà lỡ hứa rồi</h2>
+        <textarea class="story-input" maxlength="650" placeholder="hoàng làm bánh kiểu này được không, tuy không ngon miệng cũng chả ngon mắt, nhưng kì công lắm đấy nhé.Ăn ích kỉ 1 xíu đừng cho ai ăn cùng nhe. Để ai khác biết chắc hoàng quê y như ngân vậy đó. Ngân quê haha."></textarea>
+      </div>
+      <div class="vignette"></div>
+    </section>
+
+    <!-- ==================== SLIDE 4: ĐƯA BÁNH VÀO LÒ VÀ NHÌN ==================== -->
+    <section class="slide" data-slide="4" aria-label="Slide 4: Đưa bánh vào lò và nhìn">
+      <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="wall4" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%" stop-color="#140d0a" />
+            <stop offset="65%" stop-color="#361f12" />
+            <stop offset="100%" stop-color="#612c14" />
+          </linearGradient>
+          <radialGradient id="ovenFireGlow4" cx="72%" cy="55%" r="50%">
+            <stop offset="0%" stop-color="#ffcf7a" stop-opacity="0.95" />
+            <stop offset="45%" stop-color="#ff7828" stop-opacity="0.52" />
+            <stop offset="100%" stop-color="#b3242b" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <rect width="1600" height="900" fill="url(#wall4)" />
+        <circle cx="1120" cy="520" r="600" fill="url(#ovenFireGlow4)" class="oven-glow-pulse" />
+
+        <!-- Sàn nhà -->
+        <rect x="0" y="740" width="1600" height="160" fill="#140d09" />
+
+        <!-- Lò nướng nhìn ngang -->
+        <g transform="translate(1055, 285)">
+          <rect x="0" y="0" width="450" height="455" rx="14" fill="#2d2624" stroke="#181312" stroke-width="6" />
+          <rect x="20" y="95" width="330" height="230" rx="10" fill="#240b06" stroke="#664b3c" stroke-width="6" />
+          <!-- Lửa & than hồng bên trong -->
+          <ellipse cx="185" cy="300" rx="140" ry="18" fill="#d9381e" opacity="0.88" />
+          <path class="oven-flame" d="M80,300 Q105,212 132,300 Z" fill="#ff9e2c" />
+          <path class="oven-flame f2" d="M145,300 Q178,192 210,300 Z" fill="#ffd269" />
+          <path class="oven-flame f3" d="M215,300 Q245,218 275,300 Z" fill="#ff7b24" />
+          <!-- Khay bánh & chiếc bánh phồng lên tỏa hơi nước -->
+          <rect x="65" y="238" width="220" height="12" rx="4" fill="#7c8287" />
+          <g class="pastry-rise" transform="translate(175, 238)">
+            <path d="M-68,0 Q-58,-62 0,-66 Q58,-62 68,0 Z" fill="#d98e46" stroke="#99531c" stroke-width="3" />
+            <ellipse cx="0" cy="-45" rx="30" ry="10" fill="#f2ba6d" opacity="0.55" />
+          </g>
+          <path class="kitchen-steam" d="M150,168 Q135,135 155,105" stroke="#ffcf7a" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.45" />
+          <path class="kitchen-steam s2" d="M200,165 Q218,132 198,102" stroke="#ffcf7a" stroke-width="3.5" fill="none" stroke-linecap="round" opacity="0.4" />
+          <!-- Cửa lò gập mở -->
+          <rect x="-125" y="325" width="155" height="18" rx="4" fill="#3e3634" transform="rotate(-12 -125 325)" />
+        </g>
+
+        <!-- Cậu bé cúi người nhìn vào lò (góc nhìn ngang) -->
+        <g transform="translate(760, 470)">
+          <path d="M-125,270 L-75,90 L-15,95 L-45,270 Z" fill="#1e2d40" />
+          <path d="M-30,270 L10,95 L65,105 L35,270 Z" fill="#182433" />
+          <path d="M-75,95 Q-30,-45 105,-35 L115,65 Q10,80 -25,115 Z" fill="#8f2026" />
+          <path d="M40,25 L95,120 L130,105 L80,10 Z" fill="#70171c" />
+          <circle cx="115" cy="118" r="22" fill="#e6af87" />
+          <circle cx="155" cy="-45" r="52" fill="#ebaa7b" />
+          <path d="M168,-88 Q208,-75 204,-35 Q195,-10 175,-5 Q185,-42 168,-88 Z" fill="#ffcf7a" opacity="0.4" class="oven-glow-pulse" />
+          <path d="M102,-50 Q105,-106 165,-102 Q204,-94 202,-62 Q165,-75 135,-42 Z" fill="#261812" />
+          <circle cx="186" cy="-48" r="4" fill="#261812" />
+        </g>
+      </svg>
+
+      <div class="story-box pos-bl">
+        <h2 class="story-title">Chào ai chưa?</h2>
+        <textarea class="story-input" maxlength="650" placeholder="Lần này hoàng chào ngân nhé, chào ngân ngáo ngơ, hoàng đi đây . Cái ngân khỏi phải chúc và đợi hoàng chúc ngủ ngon nhây nhưa mỗi tối nữa rồi. À nhớ che cái rốn lại, hoàng đi rồi là hết ai có quyền được xoa bụng ngân rồi . Ngân hư."></textarea>
+      </div>
+      <div class="vignette"></div>
+    </section>
+
+    <!-- ==================== SLIDE 5: ZOOM CÁI BÁNH -> HỘC BÀN 5 ẢNH ==================== -->
+    <section class="slide" data-slide="5" aria-label="Slide 5: Hộc bàn kỷ niệm">
+      <div class="drawer-stage">
+        <div class="wooden-drawer">
+          <div class="drawer-corner tl"></div>
+          <div class="drawer-corner tr"></div>
+          <div class="drawer-corner bl"></div>
+          <div class="drawer-corner br"></div>
+
+          <!-- Nhành thông nhỏ & quế trang trí trong góc hộc bàn -->
+          <svg class="drawer-prop-svg" viewBox="0 0 120 80" fill="none">
+            <path d="M15,65 Q55,35 105,15" stroke="#4f311d" stroke-width="4" stroke-linecap="round" />
+            <path d="M40,50 L25,28 M55,42 L42,18 M72,33 L62,10 M88,24 L82,5" stroke="#1c4a32" stroke-width="5" stroke-linecap="round" />
+            <path d="M48,46 L65,62 M68,36 L88,48 M85,26 L108,34" stroke="#1c4a32" stroke-width="5" stroke-linecap="round" />
+            <circle cx="52" cy="40" r="4" fill="#b3242b" />
+            <circle cx="76" cy="28" r="4" fill="#b3242b" />
+          </svg>
+
+          <div class="photos-grid">
+            <div class="photo-frame">
+              <div class="photo-inner">
+                <img src="hinh1.png" alt="Kỷ niệm 1" onload="this.parentElement.classList.remove('broken')" onerror="this.style.display='none'; this.parentElement.classList.add('broken');" />
+                <span class="photo-placeholder">hinh1.png</span>
+              </div>
+            </div>
+            <div class="photo-frame">
+              <div class="photo-inner">
+                <img src="hinh2.png" alt="Kỷ niệm 2" onload="this.parentElement.classList.remove('broken')" onerror="this.style.display='none'; this.parentElement.classList.add('broken');" />
+                <span class="photo-placeholder">hinh2.png</span>
+              </div>
+            </div>
+            <div class="photo-frame">
+              <div class="photo-inner">
+                <img src="hinh3.png" alt="Kỷ niệm 3" onload="this.parentElement.classList.remove('broken')" onerror="this.style.display='none'; this.parentElement.classList.add('broken');" />
+                <span class="photo-placeholder">hinh3.png</span>
+              </div>
+            </div>
+            <div class="photo-frame">
+              <div class="photo-inner">
+                <img src="hinh4.png" alt="Kỷ niệm 4" onload="this.parentElement.classList.remove('broken')" onerror="this.style.display='none'; this.parentElement.classList.add('broken');" />
+                <span class="photo-placeholder">hinh4.png</span>
+              </div>
+            </div>
+            <div class="photo-frame">
+              <div class="photo-inner">
+                <img src="hinh5.png" alt="Kỷ niệm 5" onload="this.parentElement.classList.remove('broken')" onerror="this.style.display='none'; this.parentElement.classList.add('broken');" />
+                <span class="photo-placeholder">hinh5.png</span>
+              </div>
+            </div>
+          </div>
+          <div class="drawer-handle"></div>
+        </div>
+      </div>
+
+      <div class="story-box pos-br">
+        <h2 class="story-title">Vài tấm hình chung với Ngân</h2>
+        <textarea class="story-input" maxlength="650" placeholder="hoàng ít khi chụp hình hay đăng hình bản thân lắm, cái ngân được hoàng chụp chung là sướng lắm đấy nhé. Ngân giấu đi kẻo Nhi la , à mà Nhi chắc đang tự hào ngân dữ lắm haha"></textarea>
+      </div>
+      <div class="vignette"></div>
+    </section>
+
+    <!-- ==================== SLIDE 6: CẬU BÉ BÊN MÁY TÍNH ==================== -->
+    <section class="slide" data-slide="6" aria-label="Slide 6: Cậu bé bên máy tính">
+      <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
+        <defs>
+          <linearGradient id="roomWall6" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#091524" />
+            <stop offset="100%" stop-color="#172c45" />
+          </linearGradient>
+          <radialGradient id="screenGlow6" cx="50%" cy="50%" r="55%">
+            <stop offset="0%" stop-color="#69b8ff" stop-opacity="0.48" />
+            <stop offset="100%" stop-color="#69b8ff" stop-opacity="0" />
+          </radialGradient>
+          <radialGradient id="deskLampGlow" cx="50%" cy="50%" r="55%">
+            <stop offset="0%" stop-color="#ffcf7a" stop-opacity="0.52" />
+            <stop offset="100%" stop-color="#ffcf7a" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+
+        <rect width="1600" height="900" fill="url(#roomWall6)" />
+
+        <!-- Cửa sổ đêm phía trước có tuyết rơi -->
+        <g transform="translate(800, 235)">
+          <rect x="-265" y="-145" width="530" height="275" rx="8" fill="#061221" stroke="#362419" stroke-width="14" />
+          <line x1="0" y1="-145" x2="0" y2="130" stroke="#362419" stroke-width="8" />
+          <line x1="-265" y1="-5" x2="265" y2="-5" stroke="#362419" stroke-width="8" />
+        </g>
+
+        <circle cx="800" cy="400" r="380" fill="url(#screenGlow6)" class="screen-flicker" />
+        <circle cx="1150" cy="390" r="260" fill="url(#deskLampGlow)" class="window-flicker" />
+
+        <!-- Mặt bàn gỗ (chiếc bàn có hộc ở Slide 5) -->
+        <rect x="250" y="510" width="1100" height="390" rx="8" fill="#4f2f1a" stroke="#2c180c" stroke-width="4" />
+        <rect x="250" y="510" width="1100" height="20" fill="#6e4326" />
+
+        <!-- Cốc cacao nóng bên trái bàn -->
+        <g transform="translate(460, 485)">
+          <rect x="-22" y="0" width="44" height="40" rx="6" fill="#b3242b" stroke="#751217" stroke-width="2" />
+          <path d="M22,8 Q36,8 36,20 Q36,32 22,32" fill="none" stroke="#b3242b" stroke-width="5" />
+          <path class="kitchen-steam" d="M-8,-10 Q-16,-35 -4,-55" stroke="#f4f8ff" stroke-width="3" fill="none" stroke-linecap="round" opacity="0.4" />
+        </g>
+
+        <!-- Màn hình máy tính bàn phát sáng xanh -->
+        <g transform="translate(800, 395)">
+          <rect x="-20" y="75" width="40" height="45" fill="#2b3440" />
+          <rect x="-78" y="112" width="156" height="12" rx="4" fill="#3a4554" />
+          <rect x="-180" y="-108" width="360" height="195" rx="10" fill="#18202b" stroke="#324154" stroke-width="6" />
+          <rect x="-165" y="-93" width="330" height="165" rx="4" fill="#133a5e" class="screen-flicker" />
+          <g fill="#8ecbff" opacity="0.74" class="screen-flicker">
+            <rect x="-138" y="-68" width="165" height="8" rx="4" />
+            <rect x="-138" y="-44" width="248" height="8" rx="4" />
+            <rect x="-138" y="-20" width="200" height="8" rx="4" />
+            <rect x="-138" y="4" width="225" height="8" rx="4" />
+            <rect x="-138" y="28" width="145" height="8" rx="4" />
+          </g>
+        </g>
+
+        <!-- Bàn phím & chuột -->
+        <rect x="682" y="528" width="236" height="36" rx="5" fill="#1d2633" stroke="#39495e" stroke-width="2" />
+        <ellipse cx="978" cy="546" rx="22" ry="14" fill="#1d2633" stroke="#39495e" stroke-width="2" />
+
+        <!-- Đèn bàn vàng ấm -->
+        <g class="desk-lamp-bob" transform="translate(1165, 515)">
+          <ellipse cx="0" cy="0" rx="46" ry="12" fill="#2c333b" />
+          <path d="M0,-5 L25,-122 L-35,-168" fill="none" stroke="#3e4752" stroke-width="8" stroke-linecap="round" />
+          <path d="M-76,-146 Q-35,-204 12,-152 Z" fill="#b3242b" stroke="#ffcf7a" stroke-width="2" />
+          <circle cx="-35" cy="-150" r="14" fill="#ffe7a3" class="window-flicker" />
+        </g>
+
+        <!-- Cậu bé ngồi trên ghế nhìn từ đằng sau -->
+        <g transform="translate(800, 620)">
+          <ellipse class="typing-hand" cx="-75" cy="-82" rx="22" ry="14" fill="#d9a17c" />
+          <ellipse class="typing-hand right" cx="75" cy="-82" rx="22" ry="14" fill="#d9a17c" />
+          <path d="M-126,130 Q-126,-35 -56,-65 L56,-65 Q126,-35 126,130 Z" fill="#8f2026" />
+          <circle cx="0" cy="-136" r="52" fill="#241712" />
+          <rect x="-106" y="15" width="212" height="235" rx="24" fill="#1c2430" stroke="#2d394a" stroke-width="4" />
+        </g>
+      </svg>
+
+      <div class="snow-layer" data-snow-count="24" style="clip-path: inset(10% 33% 59% 33%);"></div>
+
+      <div class="story-box pos-bl">
+        <h2 class="story-title">Đêm viết thư…</h2>
+        <textarea class="story-input" maxlength="650" placeholder="Hoàng hiện tại đây ahaha, ngồi làm cái này thay cho món quà noel được không ngân nhỉ. Đừng có vì cái này rồi nhớ hoàng đấy nhé cái ngân, biết hết rồi.Thích hoàng còn chối kìa lêu lêu ngân."></textarea>
+      </div>
+      <div class="vignette"></div>
+    </section>
+
+    <!-- ==================== SLIDE 7: LÁ THƯ TRÊN MÀN HÌNH ==================== -->
+    <section class="slide" data-slide="7" aria-label="Slide 7: Lá thư trên màn hình">
+      <div class="monitor-world">
+        <div class="monitor-bezel-glow"></div>
+
+        <div class="floating-mote" style="top:16%; left:12%; animation-delay:-1s;"></div>
+        <div class="floating-mote" style="top:26%; right:15%; animation-delay:-2.5s;"></div>
+        <div class="floating-mote" style="bottom:24%; left:16%; animation-delay:-4s;"></div>
+        <div class="floating-mote" style="bottom:20%; right:12%; animation-delay:-0.5s;"></div>
+        <div class="floating-mote" style="top:45%; left:8%; animation-delay:-3s;"></div>
+
+        <article class="letter-paper">
+          <header class="letter-header">
+            <h2 class="letter-title">Gửi cái ngân <span class="cursor-blink" aria-hidden="true"></span></h2>
+            <svg class="wax-seal-svg" viewBox="0 0 60 60" fill="none">
+              <circle cx="30" cy="30" r="24" fill="#9c1e24" stroke="#6b1115" stroke-width="2" />
+              <circle cx="30" cy="30" r="18" fill="none" stroke="#d48c2a" stroke-width="1.2" opacity="0.7" />
+              <path d="M30,17 L33,26 L42,29 L33,32 L30,41 L27,32 L18,29 L27,26 Z" fill="#ffcf7a" opacity="0.85" />
+            </svg>
+          </header>
+          <textarea class="letter-textarea" placeholder="Chào ngân ngáo ngơ, lần cuối gọi ngân là chị nhé, chị ngân gặp em cũng 3 tháng hơn rồi,chả biết với chị ra sao, nhưng với em thì chơi với chị vui lắm. Có gì em đều kể chị nghe, chị cũng khá tốt với em, đi chơi hay trả tiền, em cũng thích quà chị tặng nữa. Trong lúc chơi chung em hay xấc láo để hạn chế khoảng cách giữa em và chị, nhờ vậy em ít biết ngại mà có thể thoải mái bên cạnh ngân. Mình đi chơi vui lắm, hoàng thấy thế. Đi xem phim, đi tô màu, uống nước, hoàng chưa dạy ngân chơi ps5 nũa ahaha ( dù ngân không hứng thú mấy ) . Ngân có gia đình tuyệt đấy, ba má ngân lo cho ngân nhiều phết, lo học hành đi cái ngân, đừng có chơi free fire nhiều nhe. À tiện thể chúc cái ngân thi ielts đạt 8. nhé. Cái ngân kid thật, thích hoàng mà chả dám nói cơ, giờ hết cơ hội rồi ngân. Cái bụng ngân đâu? to rồi hả? có gì ở trỏng á? xoa cái bụng ngân được không? Hết ai hỏi ngân rồi ahahaha tha hồ nghe nhạc không bị hoàng làm phiền nhá . Cái ngân đi đâu cũng hết cần báo ai rồi, à đâu ngân báo bạn trên 18 tuổi qua mạng mới . Ngân nắm tay, ôm người ta được chứ sao xàm giống xàm với hoàng được.À ngân, chọn bạn mà chơi kẻo ba má, bạn bè la nghe chưa? biết chưa hả cái ngân ngáo ngơ. Tìm ai học sinh xuất sắc , cao hơn ngân, call ngân mỗi ngày, chở ngân đi chơi nhéeee.Chọn ai dám chê ngân xấu,lùn, dám kêu ngân hư, dám chọc ngân bất cứ lúc nào. Đừng nghe mấy lời ngon ngọt rồi bị dụ mất đó ngân haha. Ngân hư quá hoàng chả chơi với ngân nữa, giận rồi, ai cho nghỉ chơi, xạo đúng không, sao lần này hoàng chỉ mong ngân nói xạo thôi."></textarea>
+          <footer class="letter-footer">
+            <button type="button" class="letter-send-decor" onclick="this.textContent='Đã lưu vào tim'">Gửi</button>
+          </footer>
+        </article>
+      </div>
+      <div class="vignette"></div>
+    </section>
+
+    <!-- ==================== SLIDE 8: ĐÓNG SỔ — HOÀNG MEO VÀ CÁI NGÂN ==================== -->
+    <section class="slide" data-slide="8" aria-label="Slide 8: Quyển sổ Giáng Sinh">
+      <div class="snow-layer" data-snow-count="36" data-bokeh="true"></div>
+
+      <div class="book-stage">
+        <svg class="leather-book-svg" viewBox="0 0 460 620" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <linearGradient id="leatherCover8" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#611920" />
+              <stop offset="50%" stop-color="#421015" />
+              <stop offset="100%" stop-color="#26080b" />
+            </linearGradient>
+            <linearGradient id="spineGrad8" x1="0" y1="0" x2="1" y2="0">
+              <stop offset="0%" stop-color="#210609" />
+              <stop offset="50%" stop-color="#6e2028" />
+              <stop offset="100%" stop-color="#360c11" />
+            </linearGradient>
+            <linearGradient id="goldFoil8" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#ffebb5" />
+              <stop offset="50%" stop-color="#ffb347" />
+              <stop offset="100%" stop-color="#cc8222" />
+            </linearGradient>
+          </defs>
+
+          <!-- Dây ruy-băng đánh dấu -->
+          <polygon points="285,575 314,575 314,618 299.5,605 285,618" fill="#b3242b" stroke="#751217" stroke-width="1.5" />
+
+          <!-- Bìa sổ chính -->
+          <rect x="35" y="25" width="390" height="555" rx="16" fill="url(#leatherCover8)" stroke="#24070a" stroke-width="4" />
+
+          <!-- Gáy sổ & chỉ khâu -->
+          <rect x="35" y="25" width="46" height="555" rx="10" fill="url(#spineGrad8)" />
+          <g stroke="#d49e54" stroke-width="2" stroke-dasharray="6 8" opacity="0.78">
+            <line x1="86" y1="45" x2="86" y2="560" />
+          </g>
+          <g stroke="#29080c" stroke-width="4" opacity="0.68">
+            <line x1="36" y1="120" x2="80" y2="120" />
+            <line x1="36" y1="240" x2="80" y2="240" />
+            <line x1="36" y1="360" x2="80" y2="360" />
+            <line x1="36" y1="480" x2="80" y2="480" />
+          </g>
+
+          <!-- Góc bo kim loại vàng -->
+          <path d="M385,25 L410,25 Q425,25 425,40 L425,65 L408,65 L408,42 L385,42 Z" fill="url(#goldFoil8)" />
+          <path d="M385,580 L410,580 Q425,580 425,565 L425,540 L408,540 L408,563 L385,563 Z" fill="url(#goldFoil8)" />
+
+          <!-- Khung viền vàng trang trí mảnh -->
+          <rect x="105" y="58" width="290" height="488" rx="8" fill="none" stroke="url(#goldFoil8)" stroke-width="1.6" opacity="0.88" />
+          <rect x="113" y="66" width="274" height="472" rx="5" fill="none" stroke="url(#goldFoil8)" stroke-width="0.8" opacity="0.58" />
+
+          <!-- Họa tiết trang trí & chữ dập nổi vàng kim -->
+          <g class="gold-shimmer">
+            <line x1="145" y1="228" x2="355" y2="228" stroke="url(#goldFoil8)" stroke-width="1.2" opacity="0.85" />
+            <polygon points="250,215 256,228 250,241 244,228" fill="url(#goldFoil8)" />
+
+            <text x="250" y="285" text-anchor="middle" fill="url(#goldFoil8)" font-family="'Playfair Display', Georgia, serif" font-size="28" font-weight="600" letter-spacing="1.2">
+              Hoàng Meo
+            </text>
+            <text x="250" y="320" text-anchor="middle" fill="url(#goldFoil8)" font-family="'Playfair Display', Georgia, serif" font-size="20" font-style="italic">
+              và
+            </text>
+            <text x="250" y="358" text-anchor="middle" fill="url(#goldFoil8)" font-family="'Playfair Display', Georgia, serif" font-size="28" font-weight="600" letter-spacing="1.2">
+              Cái Ngân
+            </text>
+
+            <line x1="145" y1="388" x2="355" y2="388" stroke="url(#goldFoil8)" stroke-width="1.2" opacity="0.85" />
+
+            <text x="250" y="446" text-anchor="middle" fill="url(#goldFoil8)" font-family="'Playfair Display', Georgia, serif" font-size="16" letter-spacing="3" opacity="0.92">
+              100 ngày qua..
+            </text>
+          </g>
+        </svg>
+      </div>
+      <div class="vignette"></div>
+    </section>
+
+  </main>
+
+  <!-- ========================================================================
+       THANH ĐIỀU HƯỚNG CỐ ĐỊNH BOTTOM-CENTER
+       ======================================================================== -->
+  <nav id="nav-dock" aria-label="Điều hướng trình chiếu">
+    <div id="slide-indicator">1/8</div>
+    <div class="nav-buttons">
+      <button id="prev-btn" class="nav-btn hidden-btn" type="button">‹ Quay lại</button>
+      <button id="next-btn" class="nav-btn" type="button">Tiếp ›</button>
+    </div>
+  </nav>
+
+  <!-- ========================================================================
+       JAVASCRIPT: PRELOAD, CHẶN CUỘN, CHUYỂN CẢNH PHIM & WEB AUDIO SYNTH
+       ======================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* --------------------------------------------------------------------
+         1. KHỞI TẠO TUYẾT RƠI PARALLAX + BOKEH
+         -------------------------------------------------------------------- */
+      document.querySelectorAll('.snow-layer').forEach((layer) => {
+        const count = Number(layer.dataset.snowCount || 24);
+        const allowBokeh = layer.dataset.bokeh === 'true';
+        for (let i = 0; i < count; i++) {
+          const flake = document.createElement('span');
+          const isBokeh = allowBokeh && i % 6 === 0;
+          flake.className = isBokeh ? 'flake bokeh' : 'flake';
+          const size = isBokeh
+            ? (Math.random() * 8 + 7).toFixed(1)
+            : (Math.random() * 4.5 + 1.6).toFixed(1);
+          const left = (Math.random() * 100).toFixed(2);
+          const duration = (Math.random() * 7 + 5.5).toFixed(2);
+          const delay = (-Math.random() * 10).toFixed(2);
+          const drift = ((Math.random() - 0.5) * 95).toFixed(1);
+          const opacity = isBokeh
+            ? (Math.random() * 0.28 + 0.16).toFixed(2)
+            : (Math.random() * 0.62 + 0.28).toFixed(2);
+
+          flake.style.width = `${size}px`;
+          flake.style.height = `${size}px`;
+          flake.style.left = `${left}%`;
+          flake.style.animationDuration = `${duration}s`;
+          flake.style.animationDelay = `${delay}s`;
+          flake.style.setProperty('--drift', `${drift}px`);
+          flake.style.setProperty('--flake-opacity', opacity);
+          layer.appendChild(flake);
+        }
+      });
+
+      /* --------------------------------------------------------------------
+         2. PRELOAD 5 ẢNH CHO SLIDE 5 & LOADING OVERLAY
+         -------------------------------------------------------------------- */
+      const startBtn = document.getElementById('start-btn');
+      const loadingOverlay = document.getElementById('loading-overlay');
+      const imagePaths = ['hinh1.png', 'hinh2.png', 'hinh3.png', 'hinh4.png', 'hinh5.png'];
+
+      function preloadImages(paths) {
+        return Promise.all(
+          paths.map(
+            (src) =>
+              new Promise((resolve) => {
+                const img = new Image();
+                img.onload = resolve;
+                img.onerror = resolve;
+                img.src = src;
+              })
+          )
+        );
+      }
+
+      Promise.race([
+        preloadImages(imagePaths),
+        new Promise((resolve) => setTimeout(resolve, 2500)),
+      ]).then(() => {
+        startBtn.classList.add('ready');
+      });
+
+      /* --------------------------------------------------------------------
+         3. WEB AUDIO API: NHẠC NỀN GIÁNG SINH ĐA ÂM SẮC & HIỆU ỨNG ÂM THANH
+         -------------------------------------------------------------------- */
+      let audioCtx = null;
+      let masterGain = null;
+      let isMuted = false;
+      let bgmTimer = null;
+      let noteStep = 0;
+
+      const melodyNotes = [
+        523.25, 659.25, 783.99, 659.25,
+        587.33, 698.46, 880.00, 698.46,
+        523.25, 659.25, 783.99, 1046.50,
+        987.77, 783.99, 659.25, 587.33
+      ];
+
+      function initAudio() {
+        if (!audioCtx) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          audioCtx = new AudioContextClass();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = isMuted ? 0 : 0.42;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume();
+        }
+        startBackgroundMusic();
+      }
+
+      function playBellNote(freq, duration = 1.5, volume = 0.08) {
+        if (!audioCtx || isMuted) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const overtone = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        const overtoneGain = audioCtx.createGain();
+
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now);
+
+        overtone.type = 'triangle';
+        overtone.frequency.setValueAtTime(freq * 2, now);
+        overtoneGain.gain.value = 0.2;
+
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.exponentialRampToValueAtTime(volume, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+        osc.connect(gain);
+        overtone.connect(overtoneGain);
+        overtoneGain.connect(gain);
+        gain.connect(masterGain);
+
+        osc.start(now);
+        overtone.start(now);
+        osc.stop(now + duration + 0.05);
+        overtone.stop(now + duration + 0.05);
+      }
+
+      function startBackgroundMusic() {
+        if (bgmTimer) return;
+        bgmTimer = setInterval(() => {
+          if (!audioCtx || isMuted || audioCtx.state !== 'running') return;
+          const freq = melodyNotes[noteStep % melodyNotes.length];
+          playBellNote(freq, 1.7, 0.065);
+          if (noteStep % 4 === 0) {
+            playBellNote(freq * 0.5, 2.5, 0.045);
+          }
+          noteStep++;
+        }, 720);
+      }
+
+      function playWhoosh() {
+        if (!audioCtx || isMuted) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(360, now + 0.35);
+        osc.frequency.exponentialRampToValueAtTime(90, now + 0.75);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.09, now + 0.25);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.78);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.8);
+      }
+
+      function playDoorOpen() {
+        if (!audioCtx || isMuted) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(195, now);
+        osc.frequency.linearRampToValueAtTime(145, now + 0.45);
+        osc.frequency.linearRampToValueAtTime(220, now + 0.85);
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.08, now + 0.15);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.9);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.92);
+      }
+
+      function playOvenDing() {
+        if (!audioCtx || isMuted) return;
+        playBellNote(1318.51, 1.5, 0.12);
+      }
+
+      function playBookClose() {
+        if (!audioCtx || isMuted) return;
+        const now = audioCtx.currentTime;
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(130, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.28);
+        gain.gain.setValueAtTime(0.22, now);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.32);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now);
+        osc.stop(now + 0.35);
+      }
+
+      const audioToggleBtn = document.getElementById('audio-toggle');
+      const audioLabel = document.getElementById('audio-label');
+      const soundWaves = document.querySelectorAll('.sound-wave');
+
+      audioToggleBtn.addEventListener('click', () => {
+        if (!audioCtx) initAudio();
+        isMuted = !isMuted;
+        if (masterGain) {
+          masterGain.gain.setTargetAtTime(isMuted ? 0 : 0.42, audioCtx.currentTime, 0.08);
+        }
+        audioLabel.textContent = isMuted ? 'Âm thanh: Tắt' : 'Âm thanh: Bật';
+        soundWaves.forEach((w) => {
+          w.style.opacity = isMuted ? '0.18' : '1';
+        });
+      });
+
+      startBtn.addEventListener('click', () => {
+        initAudio();
+        loadingOverlay.classList.add('hidden');
+      });
+
+      /* --------------------------------------------------------------------
+         4. CHẶN CUỘN CHUỘT & VUỐT MÀN HÌNH ĐỂ CHUYỂN SLIDE
+         -------------------------------------------------------------------- */
+      window.addEventListener(
+        'wheel',
+        (e) => {
+          if (e.target && e.target.tagName === 'TEXTAREA') return;
+          e.preventDefault();
+        },
+        { passive: false }
+      );
+
+      window.addEventListener(
+        'touchmove',
+        (e) => {
+          if (e.target && e.target.tagName === 'TEXTAREA') return;
+          e.preventDefault();
+        },
+        { passive: false }
+      );
+
+      /* --------------------------------------------------------------------
+         5. ĐIỀU HƯỚNG & CHUYỂN CẢNH PHIM (goToSlide)
+         -------------------------------------------------------------------- */
+      const slides = Array.from(document.querySelectorAll('.slide'));
+      const prevBtn = document.getElementById('prev-btn');
+      const nextBtn = document.getElementById('next-btn');
+      const indicator = document.getElementById('slide-indicator');
+      const blackout = document.getElementById('blackout-curtain');
+      const warmSweep = document.getElementById('warm-sweep');
+
+      let currentSlide = 0;
+      let isTransitioning = false;
+
+      const allTxClasses = [
+        'exiting', 'entering',
+        'tx-1-to-2-out', 'tx-1-to-2-in',
+        'tx-morph-out', 'tx-morph-in',
+        'tx-cross-out', 'tx-cross-in',
+        'tx-4-to-5-out', 'tx-4-to-5-in',
+        'tx-6-to-7-out', 'tx-6-to-7-in',
+        'tx-7-to-8-out', 'tx-7-to-8-in',
+        'slide-1-door-opening'
+      ];
+
+      function updateNavUI() {
+        indicator.textContent = `${currentSlide + 1}/8`;
+        prevBtn.classList.toggle('hidden-btn', currentSlide === 0);
+        nextBtn.classList.toggle('hidden-btn', currentSlide === slides.length - 1);
+      }
+
+      function clearSlideClasses(el) {
+        el.classList.remove(...allTxClasses);
+      }
+
+      function goToSlide(targetIndex) {
+        if (isTransitioning) return;
+        if (targetIndex < 0 || targetIndex >= slides.length || targetIndex === currentSlide) return;
+
+        isTransitioning = true;
+        const fromIdx = currentSlide;
+        const fromEl = slides[fromIdx];
+        const toEl = slides[targetIndex];
+        currentSlide = targetIndex;
+        updateNavUI();
+
+        clearSlideClasses(fromEl);
+        clearSlideClasses(toEl);
+
+        let duration = 1100;
+
+        if (fromIdx === 0 && targetIndex === 1) {
+          playDoorOpen();
+          fromEl.classList.add('slide-1-door-opening', 'exiting', 'tx-1-to-2-out');
+          toEl.classList.add('active', 'entering', 'tx-1-to-2-in');
+          duration = 1650;
+        } else if ((fromIdx === 1 && targetIndex === 2) || (fromIdx === 4 && targetIndex === 5)) {
+          playWhoosh();
+          fromEl.classList.add('exiting', 'tx-morph-out');
+          toEl.classList.add('active', 'entering', 'tx-morph-in');
+          duration = 1100;
+        } else if (fromIdx === 2 && targetIndex === 3) {
+          playWhoosh();
+          warmSweep.classList.remove('animate');
+          void warmSweep.offsetWidth;
+          warmSweep.classList.add('animate');
+          fromEl.classList.add('exiting', 'tx-cross-out');
+          toEl.classList.add('active', 'entering', 'tx-cross-in');
+          duration = 1100;
+        } else if (fromIdx === 3 && targetIndex === 4) {
+          playOvenDing();
+          fromEl.classList.add('exiting', 'tx-4-to-5-out');
+          setTimeout(() => blackout.classList.add('visible'), 520);
+          setTimeout(() => {
+            toEl.classList.add('active', 'entering', 'tx-4-to-5-in');
+            blackout.classList.remove('visible');
+          }, 1150);
+          duration = 1950;
+        } else if (fromIdx === 5 && targetIndex === 6) {
+          playWhoosh();
+          fromEl.classList.add('exiting', 'tx-6-to-7-out');
+          toEl.classList.add('active', 'entering', 'tx-6-to-7-in');
+          duration = 1400;
+        } else if (fromIdx === 6 && targetIndex === 7) {
+          playBookClose();
+          fromEl.classList.add('exiting', 'tx-7-to-8-out');
+          toEl.classList.add('active', 'entering', 'tx-7-to-8-in');
+          duration = 1450;
+        } else {
+          playWhoosh();
+          fromEl.classList.add('exiting', 'tx-cross-out');
+          toEl.classList.add('active', 'entering', 'tx-morph-in');
+          duration = 1000;
+        }
+
+        setTimeout(() => {
+          fromEl.classList.remove('active');
+          clearSlideClasses(fromEl);
+          clearSlideClasses(toEl);
+          blackout.classList.remove('visible');
+          isTransitioning = false;
+        }, duration);
+      }
+
+      prevBtn.addEventListener('click', () => goToSlide(currentSlide - 1));
+      nextBtn.addEventListener('click', () => goToSlide(currentSlide + 1));
+      updateNavUI();
+    })();
+  </script>
+</body>
+</html>
