@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Thiệp Giáng Sinh — Hoàng Meo và Cái Ngân</title>
   <!-- Google Fonts: Playfair Display cho tiêu đề & Inter cho nội dung -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1007,6 +1007,408 @@
       0%   { opacity: 0; transform: perspective(1200px) rotateY(40deg) scale(0.82); }
       100% { opacity: 1; transform: perspective(1200px) rotateY(0deg) scale(1); }
     }
+
+    /* ==========================================================================
+       8. HIỂN THỊ ĐA TỈ LỆ MÀN HÌNH & CHẾ ĐỘ YOUTUBE MẶC ĐỊNH TRÊN ĐIỆN THOẠI
+       ========================================================================== */
+    .scene-frame {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07121f;
+    }
+
+    #mobile-topbar {
+      display: none;
+    }
+
+    /* Đảm bảo safe-area trên màn hình có tai thỏ / Dynamic Island */
+    #audio-toggle {
+      top: calc(env(safe-area-inset-top, 0px) + clamp(0.75rem, 2.2vh, 1.4rem));
+      right: calc(env(safe-area-inset-right, 0px) + clamp(0.75rem, 2.2vw, 1.6rem));
+    }
+
+    /* --- Màn hình siêu rộng (Ultrawide > 2.1:1): giữ trọn nội dung khung hình --- */
+    @media (min-aspect-ratio: 21/10) {
+      .scene-frame {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: radial-gradient(circle at 50% 45%, #122842 0%, #050b14 90%);
+      }
+    }
+
+    /* --- Màn hình ngang thấp (điện thoại xoay ngang <= 520px chiều cao) --- */
+    @media (max-height: 520px) and (orientation: landscape) {
+      #audio-toggle {
+        padding: 0.38rem 0.78rem;
+        font-size: 0.72rem;
+      }
+
+      .story-box {
+        width: clamp(235px, 38vw, 370px);
+        padding: 0.65rem 0.9rem;
+        gap: 0.25rem;
+      }
+
+      .story-box.pos-bl,
+      .story-box.pos-br {
+        bottom: 3.6rem;
+      }
+
+      .story-box.pos-tl {
+        top: 0.75rem;
+      }
+
+      .story-title {
+        font-size: 0.95rem;
+      }
+
+      .story-input {
+        min-height: 52px;
+        max-height: 28dvh;
+        font-size: 0.78rem;
+        line-height: 1.45;
+      }
+
+      #nav-dock {
+        bottom: 0.45rem;
+        flex-direction: row;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.32rem 0.75rem;
+        border-radius: 999px;
+        background: rgba(8, 19, 32, 0.72);
+        border: 1px solid rgba(255, 207, 122, 0.22);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        pointer-events: auto;
+      }
+
+      .nav-btn {
+        padding: 0.38rem 0.95rem;
+        font-size: 0.76rem;
+      }
+
+      .letter-paper {
+        max-height: 78dvh;
+        padding: 0.9rem 1.2rem;
+      }
+
+      .letter-textarea {
+        min-height: 100px;
+        max-height: 44dvh;
+        font-size: 0.88rem;
+        line-height: 1.5;
+      }
+
+      .wooden-drawer {
+        width: min(640px, 78vw);
+        padding: 0.75rem;
+      }
+
+      .drawer-stage {
+        padding-bottom: 3.8rem;
+      }
+
+      .book-stage {
+        padding-bottom: 3.6rem;
+      }
+
+      .leather-book-svg {
+        max-height: 74dvh;
+        width: auto;
+      }
+    }
+
+    /* --- Điện thoại dọc / màn hình hẹp / cửa sổ chia đôi (kiểu YouTube mặc định) --- */
+    @media (max-aspect-ratio: 105/100), ((max-width: 760px) and (orientation: portrait)) {
+      #mobile-topbar {
+        display: flex;
+        align-items: center;
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: calc(env(safe-area-inset-top, 0px) + 3.25rem);
+        padding: env(safe-area-inset-top, 0px) 1rem 0;
+        z-index: 55;
+        background: rgba(6, 14, 25, 0.92);
+        border-bottom: 1px solid rgba(255, 207, 122, 0.14);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+
+      .mobile-brand {
+        font-family: var(--font-serif);
+        font-size: clamp(0.88rem, 3.8vw, 1.05rem);
+        color: var(--gold-warm);
+        letter-spacing: 0.03em;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        max-width: 58vw;
+      }
+
+      #audio-toggle {
+        top: calc(env(safe-area-inset-top, 0px) + 0.62rem);
+        right: 0.75rem;
+        padding: 0.38rem 0.78rem;
+        font-size: 0.72rem;
+        gap: 0.38rem;
+        background: rgba(20, 43, 69, 0.75);
+      }
+
+      #audio-toggle svg {
+        width: 14px;
+        height: 14px;
+      }
+
+      /* Khung slide dạng cột dọc: cảnh 16:9 ở trên, lời nhắn ở dưới */
+      .slide {
+        display: flex;
+        flex-direction: column;
+        padding-top: calc(env(safe-area-inset-top, 0px) + 3.25rem);
+        padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 4.35rem);
+        background: linear-gradient(180deg, #07121f 0%, #0b1a2b 58%, #07111d 100%);
+      }
+
+      /* Khung phát 16:9 trải rộng hết bề ngang giống trình phát YouTube mặc định */
+      .scene-frame {
+        position: relative;
+        inset: auto;
+        width: 100%;
+        height: auto;
+        aspect-ratio: 16 / 9;
+        max-height: 50dvh;
+        flex-shrink: 0;
+        background: #050c17;
+        border-bottom: 1px solid rgba(255, 207, 122, 0.2);
+        box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+      }
+
+      /* Không bo tròn kiểu pop-up đè lên hình nữa — chảy xuống như phần mô tả YouTube */
+      .story-box,
+      .story-box.pos-bl,
+      .story-box.pos-br,
+      .story-box.pos-tl {
+        position: relative;
+        inset: auto;
+        left: auto;
+        right: auto;
+        top: auto;
+        bottom: auto;
+        width: 100%;
+        max-width: 100%;
+        flex: 1 1 auto;
+        min-height: 0;
+        border-radius: 0;
+        border: none;
+        background: linear-gradient(180deg, rgba(14, 30, 49, 0.85) 0%, rgba(8, 19, 32, 0.96) 100%);
+        box-shadow: none;
+        padding: clamp(0.95rem, 3.8vw, 1.35rem) clamp(1rem, 4.5vw, 1.5rem);
+        gap: 0.55rem;
+        text-align: left;
+      }
+
+      .story-title {
+        font-size: clamp(1.1rem, 4.8vw, 1.42rem);
+        line-height: 1.32;
+        padding-bottom: 0.45rem;
+        border-bottom: 1px solid rgba(255, 207, 122, 0.18);
+        flex-shrink: 0;
+      }
+
+      .story-input,
+      .story-box.pos-br .story-input {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        text-align: left;
+        font-size: clamp(0.9rem, 3.9vw, 1.04rem);
+        line-height: 1.68;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        padding-right: 0.25rem;
+      }
+
+      /* Slide 5: hộc bàn ảnh ở phần trên, mô tả ở phần dưới (không đè lên ảnh) */
+      .slide[data-slide="5"] .drawer-stage {
+        flex: 0 0 auto;
+        height: auto;
+        max-height: 58dvh;
+        width: 100%;
+        padding: 0.9rem 0.85rem 1.3rem;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        touch-action: pan-y;
+        align-items: flex-start;
+        border-bottom: 1px solid rgba(255, 207, 122, 0.2);
+      }
+
+      .slide[data-slide="5"] .wooden-drawer {
+        width: 100%;
+        padding: 0.8rem;
+        border-width: 7px;
+      }
+
+      .slide[data-slide="5"] .photos-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 0.65rem;
+      }
+
+      .slide[data-slide="5"] .photo-frame,
+      .slide[data-slide="5"] .photo-frame:nth-child(4),
+      .slide[data-slide="5"] .photo-frame:nth-child(5) {
+        grid-column: span 1;
+        padding: 0.3rem;
+        padding-bottom: 0.65rem;
+      }
+
+      .slide[data-slide="5"] .photo-frame:nth-child(5) {
+        grid-column: 1 / -1;
+        width: 54%;
+        justify-self: center;
+      }
+
+      .slide[data-slide="5"] .drawer-handle {
+        bottom: -15px;
+        height: 9px;
+      }
+
+      /* Slide 7: lá thư vừa khít không gian dọc */
+      .slide[data-slide="7"] .monitor-world {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        padding: 0.75rem;
+      }
+
+      .slide[data-slide="7"] .monitor-bezel-glow {
+        inset: 0.35rem;
+        border-radius: 14px;
+      }
+
+      .slide[data-slide="7"] .letter-paper {
+        width: 100%;
+        height: 100%;
+        max-height: 100%;
+        padding: 1rem 1.1rem;
+      }
+
+      .slide[data-slide="7"] .letter-title {
+        font-size: clamp(1.15rem, 5vw, 1.45rem);
+      }
+
+      .slide[data-slide="7"] .letter-textarea {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none;
+        font-size: clamp(0.92rem, 3.9vw, 1.05rem);
+        line-height: 1.7;
+        -webkit-overflow-scrolling: touch;
+      }
+
+      /* Slide 8: quyển sổ cân đối giữa màn hình */
+      .slide[data-slide="8"] .book-stage {
+        flex: 1 1 auto;
+        min-height: 0;
+        height: 100%;
+        padding: 1.25rem;
+      }
+
+      .slide[data-slide="8"] .leather-book-svg {
+        width: min(340px, 76vw);
+        max-height: 100%;
+      }
+
+      /* Thanh điều hướng gọn 1 hàng dưới cùng */
+      #nav-dock {
+        bottom: 0;
+        left: 0;
+        right: 0;
+        transform: none;
+        width: 100%;
+        flex-direction: row;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.65rem 1rem calc(env(safe-area-inset-bottom, 0px) + 0.65rem);
+        background: rgba(6, 14, 25, 0.94);
+        border-top: 1px solid rgba(255, 207, 122, 0.16);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        pointer-events: auto;
+      }
+
+      #slide-indicator {
+        order: 2;
+        font-size: 0.82rem;
+        letter-spacing: 0.14em;
+        min-width: 3.4rem;
+        text-align: center;
+      }
+
+      .nav-buttons {
+        display: contents;
+      }
+
+      #prev-btn {
+        order: 1;
+      }
+
+      #next-btn {
+        order: 3;
+      }
+
+      .nav-btn {
+        padding: 0.52rem 1.05rem;
+        font-size: 0.82rem;
+        min-width: 96px;
+        text-align: center;
+      }
+
+      .nav-btn.hidden-btn {
+        display: inline-block;
+        visibility: hidden;
+        pointer-events: none;
+      }
+
+      /* Vignette trên khung 16:9 dịu hơn để sáng rõ chi tiết */
+      .scene-frame .vignette {
+        background: radial-gradient(
+          ellipse at center,
+          rgba(0, 0, 0, 0) 54%,
+          rgba(5, 11, 20, 0.34) 84%,
+          rgba(2, 6, 12, 0.68) 100%
+        );
+      }
+    }
+
+    /* Rất nhỏ (màn hình < 360px) */
+    @media (max-width: 360px) {
+      .nav-btn {
+        min-width: 82px;
+        padding: 0.45rem 0.78rem;
+        font-size: 0.76rem;
+      }
+
+      #audio-label {
+        display: none;
+      }
+
+      #audio-toggle {
+        padding: 0.42rem;
+      }
+    }
+
+    /* Desktop/tablet vừa: không để story-box quá sát nút */
+    @media (min-width: 761px) and (max-width: 1100px) and (min-aspect-ratio: 105/100) {
+      .story-box {
+        width: clamp(290px, 42vw, 420px);
+      }
+    }
   </style>
 </head>
 <body>
@@ -1036,6 +1438,11 @@
   <div id="blackout-curtain" aria-hidden="true"></div>
   <div id="warm-sweep" aria-hidden="true"></div>
 
+  <!-- Thanh tiêu đề nhỏ chỉ hiện trên màn hình dọc (kiểu YouTube) -->
+  <header id="mobile-topbar" aria-hidden="true">
+    <span class="mobile-brand">✦ Hoàng Meo &amp; Cái Ngân</span>
+  </header>
+
   <!-- Nút bật/tắt âm thanh góc trên phải -->
   <button id="audio-toggle" type="button" aria-label="Bật hoặc tắt âm thanh">
     <svg id="audio-icon" viewBox="0 0 24 24">
@@ -1053,6 +1460,7 @@
 
     <!-- ==================== SLIDE 1: ĐÊM TUYẾT NGOÀI NHÀ ==================== -->
     <section class="slide active" data-slide="1" aria-label="Slide 1: Đêm tuyết ngoài nhà">
+      <div class="scene-frame">
       <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="sky1" x1="0" y1="0" x2="0" y2="1">
@@ -1283,16 +1691,18 @@
 
       <!-- Tuyết rơi đa tầng (có bokeh) -->
       <div class="snow-layer" data-snow-count="58" data-bokeh="true"></div>
+      <div class="vignette"></div>
+      </div>
 
       <div class="story-box pos-bl">
         <h2 class="story-title">Chúc ngân giáng sinh an lành</h2>
         <textarea class="story-input" maxlength="650" placeholder="Cái ngân đọc dần dần đi nhé, mình vẫn là hoàng meo và cái ngân, vẫn là bạn bè nhỉ? cái ngân giáng sinh cho vui, cho ráng thi điểm cao ngân nhé, lo học bài đi kìa sắp thi rồi. Ngân đừng có đi chơi rồi quên học nghe chưa, phao ra bàn thì trốn cho kĩ kẻo bị bắt là toang ngân haha."></textarea>
       </div>
-      <div class="vignette"></div>
     </section>
 
     <!-- ==================== SLIDE 2: BƯỚC VÀO CỬA, THẤY BẾP BÁNH ==================== -->
     <section class="slide" data-slide="2" aria-label="Slide 2: Bếp bánh ấm cúng">
+      <div class="scene-frame">
       <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="kitchenWall2" x1="0" y1="0" x2="0" y2="1">
@@ -1399,16 +1809,18 @@
 
       <!-- Tuyết rơi nhẹ ngoài cửa sổ -->
       <div class="snow-layer" data-snow-count="22" style="clip-path: inset(19% 72% 55% 11.5%);"></div>
+      <div class="vignette"></div>
+      </div>
 
       <div class="story-box pos-br">
         <h2 class="story-title">Làm gì tặng ngân noel bây giờ nhỉ</h2>
         <textarea class="story-input" maxlength="650" placeholder="cái ngân tặng quà gì cho hoàng đó, 1 tỉ cái bánh hay sao? giận ngân rồi, ai bảo chả có bánh cho hoàng ăn cơ, ngân xạo. Hôm trước nghỉ chơi, hoàng cứ khó chịu cái gì ấy, nằm ngủ trưa mơ đi chơi với ngân ( đi chơi lần cuối hihi ) , tối đó vào tiktok định hỏi sao chưa ngủ thì thấy bị chặn mất rồi.. Ngân chặn dứt khoát thật đấy, ngân không tiếc gì luôn sao, tất nhiên có chứ tại hoàng chưa trả nợ mà hihi, ngân có muốn đi chơi lần cuối với hoàng không? hoàng bao là thật đấy hihi"></textarea>
       </div>
-      <div class="vignette"></div>
     </section>
 
     <!-- ==================== SLIDE 3: GÓC NHÌN THỨ NHẤT — NHÀO BỘT ==================== -->
     <section class="slide" data-slide="3" aria-label="Slide 3: Góc nhìn thứ nhất nhào bột">
+      <div class="scene-frame">
       <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="tableTop3" x1="0" y1="0" x2="0" y2="1">
@@ -1483,16 +1895,18 @@
           </g>
         </g>
       </svg>
+      <div class="vignette"></div>
+      </div>
 
       <div class="story-box pos-tl">
         <h2 class="story-title">chả biết làm bánh mà lỡ hứa rồi</h2>
         <textarea class="story-input" maxlength="650" placeholder="hoàng làm bánh kiểu này được không, tuy không ngon miệng cũng chả ngon mắt, nhưng kì công lắm đấy nhé.Ăn ích kỉ 1 xíu đừng cho ai ăn cùng nhe. Để ai khác biết chắc hoàng quê y như ngân vậy đó. Ngân quê haha. Nhớ đọc kĩ giấu kĩ biết chưa, nhi biết nhi la, băm biết băm chọc đấy. À để bạn mới của ngân biết cũng không nên đâu, cái ngân có bạn mới chưa ta? quên hoàng nhanh thế nhỉ haha"></textarea>
       </div>
-      <div class="vignette"></div>
     </section>
 
     <!-- ==================== SLIDE 4: ĐƯA BÁNH VÀO LÒ VÀ NHÌN ==================== -->
     <section class="slide" data-slide="4" aria-label="Slide 4: Đưa bánh vào lò và nhìn">
+      <div class="scene-frame">
       <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="wall4" x1="0" y1="0" x2="1" y2="0">
@@ -1547,12 +1961,13 @@
           <circle cx="186" cy="-48" r="4" fill="#261812" />
         </g>
       </svg>
+      <div class="vignette"></div>
+      </div>
 
       <div class="story-box pos-bl">
         <h2 class="story-title">Chào ai chưa?</h2>
         <textarea class="story-input" maxlength="650" placeholder="Lần này hoàng chào ngân nhé, chào ngân ngáo ngơ, hoàng đi đây . Cái ngân khỏi phải chúc và đợi hoàng chúc ngủ ngon nhây nhưa mỗi tối nữa rồi. À nhớ che cái rốn lại, hoàng đi rồi là hết ai có quyền được xoa bụng ngân rồi . Ngân hư. Hết ai đòi cái ngân bật cam, đòi quay bụng rồi, ngân ăn gì nhớ xoa cái bụng bự nha."></textarea>
       </div>
-      <div class="vignette"></div>
     </section>
 
     <!-- ==================== SLIDE 5: ZOOM CÁI BÁNH -> HỘC BÀN 5 ẢNH ==================== -->
@@ -1618,6 +2033,7 @@
 
     <!-- ==================== SLIDE 6: CẬU BÉ BÊN MÁY TÍNH ==================== -->
     <section class="slide" data-slide="6" aria-label="Slide 6: Cậu bé bên máy tính">
+      <div class="scene-frame">
       <svg class="scene-svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice">
         <defs>
           <linearGradient id="roomWall6" x1="0" y1="0" x2="0" y2="1">
@@ -1695,12 +2111,13 @@
       </svg>
 
       <div class="snow-layer" data-snow-count="24" style="clip-path: inset(10% 33% 59% 33%);"></div>
+      <div class="vignette"></div>
+      </div>
 
       <div class="story-box pos-bl">
         <h2 class="story-title">Đêm viết thư…</h2>
         <textarea class="story-input" maxlength="650" placeholder="Hoàng hiện tại đây ahaha,100 ngày qua ngân cũng cho hoàng nhiều thế, nhớ hoàng thích hoàng sao chả bao giờ nhận nhỉ? hoàng tưởng hoàng được ngân cưng mãi nên mới ngang bướng vậy cơ, giờ ngân đi mất tiêu haha. Đừng có vì cái này rồi nhớ hoàng đấy nhé cái ngân, biết hết rồi.Thích hoàng còn chối kìa lêu lêu ngân.Giờ nhớ dẫn ai đủ tuổi và đáng tin tưởng về nhà nhé,bạn mới của ngân với ngân thì nói là nguời yêu nghe chưa, thì mẹ ngân mới cho đi chơi riêng"></textarea>
       </div>
-      <div class="vignette"></div>
     </section>
 
     <!-- ==================== SLIDE 7: LÁ THƯ TRÊN MÀN HÌNH ==================== -->
@@ -2042,10 +2459,15 @@
       /* --------------------------------------------------------------------
          4. CHẶN CUỘN CHUỘT & VUỐT MÀN HÌNH ĐỂ CHUYỂN SLIDE
          -------------------------------------------------------------------- */
+      function isScrollableTarget(target) {
+        if (!target || typeof target.closest !== 'function') return false;
+        return Boolean(target.closest('textarea, .drawer-stage, .story-box'));
+      }
+
       window.addEventListener(
         'wheel',
         (e) => {
-          if (e.target && e.target.tagName === 'TEXTAREA') return;
+          if (isScrollableTarget(e.target)) return;
           e.preventDefault();
         },
         { passive: false }
@@ -2054,11 +2476,25 @@
       window.addEventListener(
         'touchmove',
         (e) => {
-          if (e.target && e.target.tagName === 'TEXTAREA') return;
+          if (isScrollableTarget(e.target)) return;
           e.preventDefault();
         },
         { passive: false }
       );
+
+      /* Tự động điều chỉnh preserveAspectRatio của cảnh SVG theo tỉ lệ màn hình */
+      const sceneSvgs = Array.from(document.querySelectorAll('.scene-svg'));
+      function updateSceneAspect() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        const ratio = h > 0 ? w / h : 16 / 9;
+        // Trên khung dọc (YouTube mode) khung đã chuẩn 16:9; trên màn hình siêu rộng (> 2.1) dùng 'meet' để không bị cắt hình
+        const mode = ratio > 2.1 ? 'xMidYMid meet' : 'xMidYMid slice';
+        sceneSvgs.forEach((svg) => svg.setAttribute('preserveAspectRatio', mode));
+      }
+      window.addEventListener('resize', updateSceneAspect);
+      window.addEventListener('orientationchange', updateSceneAspect);
+      updateSceneAspect();
 
       /* --------------------------------------------------------------------
          5. ĐIỀU HƯỚNG & CHUYỂN CẢNH PHIM (goToSlide)
